@@ -38,4 +38,8 @@ Stash: a screenshot is any image with the `kMDItemIsScreenCapture` xattr in the 
 
 ## Not done yet
 
-Floating pill on non-notch screens (it currently hangs from the top edge), hiding in full screen, "all displays", app icon, tests, git repo.
+Floating pill on non-notch screens (it currently hangs from the top edge), hiding in full screen, "all displays", app icon, tests, a GitHub remote.
+
+## Git
+
+Local repo on `main`, no remote yet. Commit when a change is done; push only when the user asks.
