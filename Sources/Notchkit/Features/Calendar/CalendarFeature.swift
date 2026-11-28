@@ -45,6 +45,8 @@ final class CalendarFeature: Feature {
     }
 
     override func content() -> AnyView { AnyView(CalendarOpenView(cal: self)) }
+    /// A little taller than the default so two months of 18 pt rows fit.
+    override var contentHeight: CGFloat { 152 }
     override func compact() -> AnyView { AnyView(MilestoneBadge(cal: self, short: true)) }
     override func splitWing() -> (left: AnyView, right: AnyView) {
         (AnyView(Image(systemName: "party.popper.fill").foregroundStyle(.orange)),
@@ -83,8 +85,13 @@ final class CalendarFeature: Feature {
 
     func daysUntil(_ date: Date) -> Int { WorkTenure.daysUntil(date, from: today, calendar: calendar) }
 
-    var monthTitle: String {
-        shownMonth.formatted(.dateTime.month(.wide).year())
+    /// The shown month, or a month after it (the open tab shows two side by side).
+    func month(_ offset: Int = 0) -> Date {
+        calendar.date(byAdding: .month, value: offset, to: shownMonth) ?? shownMonth
+    }
+
+    func monthTitle(_ offset: Int = 0) -> String {
+        month(offset).formatted(.dateTime.month(.wide).year())
     }
 
     var showingThisMonth: Bool { calendar.isDate(shownMonth, equalTo: today, toGranularity: .month) }
@@ -96,8 +103,9 @@ final class CalendarFeature: Feature {
         return Array(s[first...] + s[..<first])
     }
 
-    /// The shown month as rows of 7 days, with nil for blanks.
-    var weeks: [[Date?]] {
+    /// A month (the shown one, or `offset` months after it) as rows of 7 days, with nil for blanks.
+    func weeks(_ offset: Int = 0) -> [[Date?]] {
+        let shownMonth = month(offset)
         guard let interval = calendar.dateInterval(of: .month, for: shownMonth),
               let range = calendar.range(of: .day, in: .month, for: shownMonth) else { return [] }
         let lead = (calendar.component(.weekday, from: interval.start) - calendar.firstWeekday + 7) % 7
@@ -171,31 +179,38 @@ private struct CalendarOpenView: View {
     @ObservedObject var cal: CalendarFeature
 
     var body: some View {
+        // The grid is the point: two months take most of the width, the anniversary gets a narrow column.
         HStack(alignment: .top, spacing: 24) {
-            MonthGrid(cal: cal).frame(width: 270)
+            MonthGrid(cal: cal, offset: 0)
+            MonthGrid(cal: cal, offset: 1)
             Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1)
-            AnniversaryPanel(cal: cal).frame(maxWidth: .infinity, alignment: .leading)
+            AnniversaryPanel(cal: cal).frame(width: 150, alignment: .leading)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 2)
     }
 }
 
 private struct MonthGrid: View {
     @ObservedObject var cal: CalendarFeature
+    let offset: Int
+    static let rowHeight: CGFloat = 18
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 1) {
             HStack(spacing: 6) {
-                Text(cal.monthTitle).font(.system(size: 12, weight: .semibold))
+                Text(cal.monthTitle(offset)).font(.system(size: 12, weight: .semibold))
                 Spacer()
-                if !cal.showingThisMonth {
-                    Button("Today") { cal.goToToday() }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Color.notchAccent)
+                // Navigation sits on the right-hand month.
+                if offset == 1 {
+                    if !cal.showingThisMonth {
+                        Button("Today") { cal.goToToday() }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Color.notchAccent)
+                    }
+                    arrow("chevron.left", "Previous month") { cal.shiftMonth(-1) }
+                    arrow("chevron.right", "Next month") { cal.shiftMonth(1) }
                 }
-                arrow("chevron.left", "Previous month") { cal.shiftMonth(-1) }
-                arrow("chevron.right", "Next month") { cal.shiftMonth(1) }
             }
             .frame(height: 20)
 
@@ -204,20 +219,21 @@ private struct MonthGrid: View {
                     Text(s).frame(maxWidth: .infinity)
                 }
             }
-            .font(.system(size: 9, weight: .medium))
-            .foregroundStyle(.primary.opacity(0.45))
-            .frame(height: 12)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.primary.opacity(0.5))
+            .frame(height: 14)
 
-            ForEach(Array(cal.weeks.enumerated()), id: \.offset) { _, week in
+            ForEach(Array(cal.weeks(offset).enumerated()), id: \.offset) { _, week in
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { i in
                         DayCell(cal: cal, day: week[i]).frame(maxWidth: .infinity)
                     }
                 }
-                .frame(height: 14)
+                .frame(height: Self.rowHeight)
             }
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func arrow(_ symbol: String, _ label: String, _ run: @escaping () -> Void) -> some View {
@@ -241,48 +257,51 @@ private struct DayCell: View {
             let today = cal.isToday(day)
             let milestone = cal.milestone(on: day)
             Text(cal.dayNumber(day))
-                .font(.system(size: 10.5, weight: today || milestone != nil ? .bold : .regular).monospacedDigit())
+                .font(.system(size: 11.5, weight: today || milestone != nil ? .bold : .regular).monospacedDigit())
                 .foregroundStyle(today ? Color.white : milestone != nil ? Color.orange : Color.primary.opacity(0.85))
-                .frame(width: 24, height: 14)
+                .frame(width: 26, height: MonthGrid.rowHeight)
                 .background(Capsule().fill(today ? Color.notchAccent : Color.clear))
                 .help(milestone.map { "Work anniversary: \($0.label)" } ?? "")
         } else {
-            Color.clear.frame(height: 14)
+            Color.clear.frame(height: MonthGrid.rowHeight)
         }
     }
 }
 
+/// Today, time at work and the next milestone, compact enough for a 150 pt column.
 private struct AnniversaryPanel: View {
     @ObservedObject var cal: CalendarFeature
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(cal.today.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.system(size: 13, weight: .semibold))
+        VStack(alignment: .leading, spacing: 10) {
+            Text(cal.today.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                .font(.system(size: 12, weight: .semibold))
+                .frame(height: 20, alignment: .leading)
 
             if let tenure = cal.tenureText {
                 VStack(alignment: .leading, spacing: 2) {
                     label("At work")
-                    Text(tenure).font(.system(size: 18, weight: .semibold))
+                    Text(tenure).font(.system(size: 14, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let m = cal.todaysMilestone {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Image(systemName: "party.popper.fill")
-                        Text("\(m.label) today").font(.system(size: 12, weight: .semibold))
+                        Text("\(m.label) today").font(.system(size: 11.5, weight: .semibold))
                     }
                     .foregroundStyle(.orange)
-                }
-                if let next = cal.nextMilestone {
+                } else if let next = cal.nextMilestone {
                     VStack(alignment: .leading, spacing: 2) {
-                        label("Next milestone")
-                        Text("\(next.label) · \(next.date.formatted(.dateTime.day().month(.abbreviated).year())) · \(daysText(cal.daysUntil(next.date)))")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.primary.opacity(0.85))
+                        label("Next")
+                        Text(next.label).font(.system(size: 11.5, weight: .medium))
+                        Text("\(next.date.formatted(.dateTime.day().month(.abbreviated).year())) · \(daysText(cal.daysUntil(next.date)))")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.primary.opacity(0.7))
                     }
                 }
             } else {
-                Text("Add your work start date to see how long you’ve been there and your next anniversary.")
-                    .font(.system(size: 12))
+                Text("Add your work start date to track anniversaries.")
+                    .font(.system(size: 11.5))
                     .foregroundStyle(.primary.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Add start date") { cal.addStartDate() }
