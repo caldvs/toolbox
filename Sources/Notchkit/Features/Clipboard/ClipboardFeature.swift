@@ -19,6 +19,8 @@ final class ClipboardFeature: Feature {
     private var cycleHUD: CycleHUDController!
 
     @Published var hovered: UUID?
+    /// The clip just copied from the notch tab, shown with a tick until the notch closes.
+    @Published var justCopied: UUID?
 
     private var mainHotKey: HotKey?
     private var panelHotKey: HotKey?
@@ -88,6 +90,19 @@ final class ClipboardFeature: Feature {
     func paste(_ clip: Clip) {
         host?.close()
         paster.paste(clip, plain: false)
+    }
+
+    /// Clicking a clip in the notch tab: put it on the clipboard so ⌘V pastes it wherever you are.
+    /// Shows a tick, then closes the notch (unless it's pinned) out of the way of the paste.
+    func copyForPaste(_ clip: Clip) {
+        paster.copy(clip, plain: false)
+        justCopied = clip.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, self.justCopied == clip.id else { return }
+            if self.host?.pinned != true { self.host?.close() }
+            self.justCopied = nil
+            if self.clipSettings.movePastedToTop { self.store.moveToTop(clip.id) }
+        }
     }
 
     func togglePanel() {
@@ -221,7 +236,7 @@ private struct ClipboardOpenView: View {
                 }
                 Spacer(minLength: 6)
                 HStack {
-                    Text("Click to paste  ·  Hover for the whole clip  ·  Hold ⌘⇧ and tap V to cycle")
+                    Text("Click to copy, then ⌘V  ·  Hover for the whole clip  ·  Hold ⌘⇧ and tap V to cycle")
                     Spacer()
                     Text("\(clips.count) of \(all.count)  ·")
                     Button("Search all  ⌃⌘V") { clipboard.togglePanel() }
@@ -258,7 +273,13 @@ private struct ClipRow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if hovering {
+            if clipboard.justCopied == clip.id {
+                Label("Copied · ⌘V to paste", systemImage: "checkmark")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Color.notchAccent)
+                    .labelStyle(.titleAndIcon)
+                    .fixedSize()
+            } else if hovering {
                 HStack(spacing: 3) {
                     action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Unpin" : "Pin") { clipboard.store.togglePin(clip.id) }
                     action("trash", "Delete") { clipboard.store.delete(clip.id) }
@@ -281,11 +302,11 @@ private struct ClipRow: View {
         .onHover { inside in
             if inside { clipboard.hovered = clip.id } else if clipboard.hovered == clip.id { clipboard.hovered = nil }
         }
-        .onTapGesture { clipboard.paste(clip) }
-        .help(clip.kind == .image ? "\(clip.title) · click to paste" : String(clip.text.prefix(400)))
+        .onTapGesture { clipboard.copyForPaste(clip) }
+        .help(clip.kind == .image ? "\(clip.title) · click to copy" : String(clip.text.prefix(400)))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { clipboard.paste(clip) }
+        .accessibilityAction { clipboard.copyForPaste(clip) }
     }
 
     @ViewBuilder private var leading: some View {
