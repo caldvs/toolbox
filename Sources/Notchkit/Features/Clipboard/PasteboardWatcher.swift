@@ -55,14 +55,54 @@ final class PasteboardWatcher {
         let source = NSWorkspace.shared.frontmostApplication
         if settings.isIgnored(bundleID: source?.bundleIdentifier) { return }
 
+        switch Self.kind(of: types, text: pasteboard.string(forType: .string)) {
+        case .image:
+            guard settings.keepImages else { break }
+            saveImage(source: source)
+            return
+        case .text, .none:
+            break
+        }
+
         if let string = pasteboard.string(forType: .string) {
             store.addText(string, rtf: pasteboard.data(forType: .rtf), source: source)
             return
         }
+        guard settings.keepImages, types.contains(where: Self.imageTypes.contains) else { return }
+        saveImage(source: source)
+    }
 
-        guard settings.keepImages,
-              types.contains(.png) || types.contains(.tiff),
-              let image = NSImage(pasteboard: pasteboard),
+    enum CopyKind: Equatable { case image, text, none }
+
+    static let imageTypes: [NSPasteboard.PasteboardType] = [
+        .png, .tiff, NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic"),
+    ]
+
+    /// Decides whether a copy is a picture or text.
+    ///
+    /// Picture data wins when the copy has no rich text and isn't a file: "Copy Image" in a
+    /// browser also puts the image's address (Safari) or an `<img>` tag (Chrome) on the
+    /// pasteboard, and those used to be saved as text instead of the picture. Copies with rich
+    /// text stay text (unless that text is only a link), because spreadsheets and documents add a
+    /// picture of the selection too.
+    /// Files copied in Finder stay as before (their name), since their picture is just the icon.
+    static func kind(of types: [NSPasteboard.PasteboardType], text: String?) -> CopyKind {
+        let hasImage = types.contains(where: imageTypes.contains)
+        let hasRichText = types.contains(.rtf) || types.contains(.rtfd)
+        let isFile = types.contains(.fileURL)
+        if hasImage, !isFile, !hasRichText || isJustALink(text) { return .image }
+        if types.contains(.string) { return .text }
+        return hasImage ? .image : .none
+    }
+
+    /// The text a browser adds to a copied image: its address, or nothing.
+    static func isJustALink(_ text: String?) -> Bool {
+        guard let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return true }
+        return !t.contains(where: \.isWhitespace) && (t.hasPrefix("http://") || t.hasPrefix("https://") || t.hasPrefix("data:"))
+    }
+
+    private func saveImage(source: NSRunningApplication?) {
+        guard let image = NSImage(pasteboard: pasteboard),
               let tiff = image.tiffRepresentation,
               let rep = NSBitmapImageRep(data: tiff),
               let png = rep.representation(using: .png, properties: [:])

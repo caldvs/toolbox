@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// `Notchkit --selftest` checks file-moving logic in throwaway temp folders (never your real ones).
 enum SelfTest {
@@ -41,7 +41,43 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
-        return ok && tenure()
+        return ok && tenure() && copies()
+    }
+
+    /// Copy detection, using a private pasteboard so the real clipboard is never touched.
+    private static func copies() -> Bool {
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        typealias T = NSPasteboard.PasteboardType
+        let url = T("public.url"), html = T.html, pdf = T.pdf
+        let kind = PasteboardWatcher.kind
+
+        check(kind([.tiff, url, .string], "https://example.com/cat.jpg") == .image, "Safari Copy Image → picture")
+        check(kind([.png, html], nil) == .image, "Chrome Copy Image → picture")
+        check(kind([.tiff, .rtfd, .string], "https://example.com/cat.jpg") == .image, "picture + rich text that's only a link → picture")
+        check(kind([.png], nil) == .image, "plain picture → picture")
+        check(kind([.rtf, html, .string], "Hello there") == .text, "copied text → text")
+        check(kind([.tiff, pdf, .rtf, html, .string], "Q1\t1200") == .text, "spreadsheet cells (with a picture) → text")
+        check(kind([.fileURL, .string, .tiff], "photo.jpg") == .text, "file copied in Finder → its name, as before")
+
+        // A real image written the way a browser does, read back through NSImage.
+        let pb = NSPasteboard(name: NSPasteboard.Name("notchkit-selftest"))
+        pb.clearContents()
+        let image = NSImage(size: NSSize(width: 8, height: 6), flipped: false) { r in
+            NSColor.systemOrange.setFill(); r.fill(); return true
+        }
+        pb.declareTypes([.tiff, url, .string], owner: nil)
+        pb.setData(image.tiffRepresentation, forType: .tiff)
+        pb.setString("https://example.com/cat.jpg", forType: url)
+        pb.setString("https://example.com/cat.jpg", forType: .string)
+        let types = pb.types ?? []
+        check(kind(types, pb.string(forType: .string)) == .image, "browser-style pasteboard is seen as a picture")
+        check(NSImage(pasteboard: pb).map { Int($0.size.width) } == 8, "and the picture can be read back")
+        pb.releaseGlobally()
+        return ok
     }
 
     private static func tenure() -> Bool {
