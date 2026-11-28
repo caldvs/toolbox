@@ -10,6 +10,7 @@ swift build                          # compile check
 ./scripts/build-app.sh --install     # also copies to /Applications (needed for Launch at login)
 .build/debug/Notchkit --snapshot DIR # renders each notch look to PNGs offscreen
 .build/debug/Notchkit --selftest     # checks the screenshot-moving logic in temp folders
+open build/Notchkit.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
 ```
 
 ## Toolchain gotchas (same as ~/Developer/stash)

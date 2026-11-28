@@ -59,8 +59,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $nav.page) {
-                Label("General", systemImage: "gearshape").tag(String?.some("general"))
-                Label("Features", systemImage: "square.grid.2x2").tag(String?.some("features"))
+                Label("General", systemImage: "gearshape").tag("general")
+                Label("Features", systemImage: "square.grid.2x2").tag("features")
                 Section("Features") {
                     ForEach(registry.ordered) { feature in
                         Label {
@@ -68,7 +68,7 @@ struct SettingsView: View {
                         } icon: {
                             FeatureIcon(feature: feature, size: 18)
                         }
-                        .tag(String?.some(feature.id))
+                        .tag(feature.id)
                     }
                 }
             }

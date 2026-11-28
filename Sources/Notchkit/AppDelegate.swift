@@ -29,6 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         notch = NotchController(model: model, settings: settings)
+        // `--settings [page]` opens Settings at launch (handy for checking its layout).
+        if let i = CommandLine.arguments.firstIndex(of: "--settings") {
+            let page = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil
+            settingsWindow.show(page: page)
+        }
         setUpStatusItem()
     }
 
