@@ -102,16 +102,77 @@ final class StashFeature: Feature {
     }
 
     private func archive(_ url: URL) {
+        try? FileManager.default.createDirectory(at: Self.archiveDir, withIntermediateDirectories: true)
+        try? FileManager.default.moveItem(at: url, to: Self.uniqueDestination(for: url, in: Self.archiveDir))
+    }
+
+    /// `dir/<name>`, or `dir/<name> 2.png`, `3`… if that's taken.
+    static func uniqueDestination(for url: URL, in dir: URL) -> URL {
         let fm = FileManager.default
-        try? fm.createDirectory(at: Self.archiveDir, withIntermediateDirectories: true)
-        var target = Self.archiveDir.appendingPathComponent(url.lastPathComponent)
+        var target = dir.appendingPathComponent(url.lastPathComponent)
         var n = 2
         while fm.fileExists(atPath: target.path) {
             let base = url.deletingPathExtension().lastPathComponent
-            target = Self.archiveDir.appendingPathComponent("\(base) \(n).\(url.pathExtension)")
+            target = dir.appendingPathComponent("\(base) \(n).\(url.pathExtension)")
             n += 1
         }
-        try? fm.moveItem(at: url, to: target)
+        return target
+    }
+
+    // MARK: Moving screenshots off the Desktop
+
+    static let desktopDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
+
+    @Published private(set) var desktopCount = 0
+    @Published private(set) var moveResult: String?
+
+    /// Screenshot images directly inside `dir`, with their creation dates.
+    static func screenshots(in dir: URL) -> [(url: URL, created: Date)] {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey],
+                                                                 options: [.skipsHiddenFiles])) ?? []
+        return urls
+            .filter { imageExtensions.contains($0.pathExtension.lowercased()) && isScreenshot($0) }
+            .map { ($0, (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
+    }
+
+    /// Moves every screenshot out of `source`: ones newer than `window` into `recentDir` (so they
+    /// stay in the stash), older ones into `archiveDir`. Other files are left alone; nothing is deleted.
+    static func moveScreenshots(from source: URL, recentTo recentDir: URL, olderTo archiveDir: URL,
+                                window: TimeInterval, now: Date = Date()) -> [(from: URL, to: URL)] {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: recentDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+        var moved: [(from: URL, to: URL)] = []
+        for shot in screenshots(in: source) {
+            let dir = now.timeIntervalSince(shot.created) < window ? recentDir : archiveDir
+            let target = uniqueDestination(for: shot.url, in: dir)
+            if (try? fm.moveItem(at: shot.url, to: target)) != nil { moved.append((shot.url, target)) }
+        }
+        return moved
+    }
+
+    func refreshDesktopCount() {
+        desktopCount = Self.screenshots(in: Self.desktopDir).count
+    }
+
+    func moveDesktopScreenshots() {
+        let moved = Self.moveScreenshots(from: Self.desktopDir, recentTo: Self.stashDir, olderTo: Self.archiveDir,
+                                         window: TimeInterval(max(1, settings.stashMinutes) * 60))
+        // Keep pins pointing at the files' new homes.
+        for move in moved where pinned.contains(move.from.path) {
+            pinned.remove(move.from.path)
+            pinned.insert(move.to.path)
+        }
+        UserDefaults.standard.set(Array(pinned), forKey: "stashPinned")
+
+        let recent = moved.filter { $0.to.deletingLastPathComponent().path == Self.stashDir.path }.count
+        let older = moved.count - recent
+        switch moved.count {
+        case 0: moveResult = "No screenshots to move."
+        default: moveResult = "Moved \(moved.count): \(recent) into the stash, \(older) to ~/Pictures/Screenshots."
+        }
+        refreshDesktopCount()
+        scan()
     }
 
     private func captureEvent(_ shot: Shot) -> NotchEvent {
@@ -338,8 +399,16 @@ private struct ShotCard: View {
 }
 
 private struct StashSettingsView: View {
-    let stash: StashFeature
+    @ObservedObject var stash: StashFeature
     @ObservedObject var settings: AppSettings
+
+    private var windowText: String {
+        switch settings.stashMinutes {
+        case 1440: return "the last day"
+        case 60: return "the last hour"
+        default: return "the last \(settings.stashMinutes) minutes"
+        }
+    }
 
     var body: some View {
         Form {
@@ -350,6 +419,16 @@ private struct StashSettingsView: View {
                 ))
                 Text("Saves new screenshots to the stash folder instead of your Desktop. Turning it off puts them back where they were.")
                     .font(.callout).foregroundStyle(.secondary)
+            }
+            Section("Screenshots already on your Desktop") {
+                LabeledContent("On your Desktop now", value: "\(stash.desktopCount)")
+                Button("Move all screenshots off the Desktop") { stash.moveDesktopScreenshots() }
+                    .disabled(stash.desktopCount == 0)
+                Text("Ones from \(windowText) go into the stash; older ones go to ~/Pictures/Screenshots. Other files stay put, and nothing is deleted.")
+                    .font(.callout).foregroundStyle(.secondary)
+                if let result = stash.moveResult {
+                    Text(result).font(.callout)
+                }
             }
             Section {
                 Picker("Keep in stash for", selection: $settings.stashMinutes) {
@@ -362,5 +441,6 @@ private struct StashSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { stash.refreshDesktopCount() }
     }
 }
