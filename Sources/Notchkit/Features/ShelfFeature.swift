@@ -78,11 +78,11 @@ private struct ShelfCount: View {
 private struct DropZone: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 14)
-            .strokeBorder(Color.white.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            .strokeBorder(Color.primary.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             .overlay(
                 Text("Drop files here to hold them for later")
                     .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(.primary.opacity(0.55))
                     .multilineTextAlignment(.center)
                     .padding(12)
             )
@@ -124,11 +124,11 @@ private struct ShelfChip: View {
                 .resizable().frame(width: 24, height: 24)
             Text(url.lastPathComponent).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 4)
-            Text(sizeText).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+            Text(sizeText).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.5))
             Button { shelf.remove(url) } label: {
                 Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                     .frame(width: 20, height: 20)
-                    .background(Circle().fill(Color.white.opacity(0.12)))
+                    .background(Circle().fill(Color.primary.opacity(0.12)))
             }
             .buttonStyle(.plain)
             .help("Remove from shelf")
@@ -136,7 +136,7 @@ private struct ShelfChip: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 38)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.08)))
         .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
     }
 

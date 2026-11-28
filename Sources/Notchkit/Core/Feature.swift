@@ -55,6 +55,10 @@ class Feature: ObservableObject, Identifiable {
 
 extension Color {
     static let notchAccent = Color(red: 0.184, green: 0.435, blue: 0.871)
+    /// The notch's background: black in dark mode (it blends with the hardware notch), near-white in light.
+    static let notchSurface = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .black : NSColor(white: 0.985, alpha: 1)
+    })
 }
 
 extension Date {

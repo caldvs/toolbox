@@ -42,6 +42,8 @@ Adding a feature: subclass `Feature`, add it to the array in `AppDelegate`. Stop
 - Clipboard keeps the exact behaviour of the standalone Stash app (see ~/Developer/stash/CLAUDE.md, "Behaviour the user has chosen"): instant ⌘⇧V card with no animation, no wrap stepping back, ⌃⌘V panel. Its data stays in `~/Library/Application Support/Stash` and its settings were imported once from the `app.stash.mac` defaults. Don't run both apps at once: they fight over ⌘⇧V.
 - Murmur (dictation) may come in later as an off-by-default feature.
 
+Open notch: tab names as words, split either side of the camera (first half left), pin and settings far right. Appearance (Settings → General): Dark (default, blends with the camera), Light, or Match macOS. Colours use `.primary` and `Color.notchSurface`; text on the accent or on black circles is explicitly white. The idle shape is hidden in Light.
+
 Closed-notch rules: one live feature splits across both wings (`splitWing`); two live features get a wing each (`compact`), in Settings order; an event takes the whole pill for its duration.
 
 Screenshots: a screenshot is any image with the `kMDItemIsScreenCapture` xattr in the macOS screenshot folder, or any image in `~/Library/Application Support/Notchkit/Stash`. "Keep Desktop clean" rewrites `com.apple.screencapture location` (and restores it when turned off). Expired stash files move to `~/Pictures/Screenshots`; nothing is deleted except by the trash button.

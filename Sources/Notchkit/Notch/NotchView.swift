@@ -39,8 +39,11 @@ struct NotchRootView: View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 NotchShape(topRadius: flare, bottomRadius: look == .open ? 28 : (look == .event ? 20 : 12))
-                    .fill(Color.black)
-                    .shadow(color: .black.opacity(look == .open || look == .event ? 0.35 : 0), radius: 14, y: 6)
+                    .fill(Color.notchSurface)
+                    .overlay(NotchShape(topRadius: flare, bottomRadius: look == .open ? 28 : (look == .event ? 20 : 12))
+                        .stroke(Color.black.opacity(model.isLight ? 0.1 : 0), lineWidth: 1))
+                    .shadow(color: .black.opacity(look == .open || look == .event ? 0.35 : (model.isLight ? 0.18 : 0)),
+                            radius: model.isLight && look == .wings ? 6 : 14, y: model.isLight && look == .wings ? 2 : 6)
 
                 switch look {
                 case .open:
@@ -64,14 +67,14 @@ struct NotchRootView: View {
                 }
             }
             .frame(width: size.width, height: size.height)
-            // On a real notch the idle shape is invisible against the hardware; elsewhere hide it.
-            .opacity((look == .idle && !model.hasNotch) || model.suppressed ? 0 : 1)
+            // A black idle shape is invisible against the hardware notch; otherwise hide it when idle.
+            .opacity((look == .idle && (!model.hasNotch || model.isLight)) || model.suppressed ? 0 : 1)
 
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
+        .foregroundStyle(.primary)
+        .environment(\.colorScheme, model.isLight ? .light : .dark)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: look)
     }
 }
@@ -112,48 +115,43 @@ private struct OpenNotchView: View {
         let tabs = model.registry.active
         let current = model.currentTab
 
+        // Tab names as words, split either side of the camera: first half left, the rest right.
+        let leftCount = (tabs.count + 1) / 2
+        let leftTabs = Array(tabs.prefix(leftCount))
+        let rightTabs = Array(tabs.dropFirst(leftCount))
+
         VStack(spacing: 14) {
             HStack(spacing: 0) {
-                HStack(spacing: 4) {
-                    ForEach(tabs) { feature in
-                        TabButton(feature: feature, selected: current?.id == feature.id, iconOnly: true) {
-                            model.selectedID = feature.id
-                        }
+                // Both groups hug the camera; pin and settings sit at the far right.
+                HStack(spacing: 2) {
+                    ForEach(leftTabs) { feature in
+                        TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .trailing)
 
-                Color.clear.frame(width: model.hasNotch ? model.notchSize.width : 0)
+                Color.clear.frame(width: (model.hasNotch ? model.notchSize.width : 16) + 12)
 
-                HStack(spacing: 6) {
+                HStack(spacing: 2) {
+                    ForEach(rightTabs) { feature in
+                        TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
+                    }
+                    Spacer(minLength: 6)
                     RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open") {
                         model.pinned.toggle()
                     }
                     RoundButton(symbol: "gearshape", label: "Settings") { model.onOpenSettings(nil) }
+                        .padding(.leading, 4)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: model.notchSize.height)
-            .padding(.bottom, NotchModel.headerGap - 14)
-
-            // The open tab's name and what it's for.
-            if let current {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(current.name).font(.system(size: 13, weight: .semibold))
-                    Text(current.summary).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .frame(height: NotchModel.headerHeight)
-                .padding(.horizontal, 6)
-                .padding(.bottom, NotchModel.headerGap - 14)
-            }
 
             Group {
                 if let current {
                     current.content()
                 } else {
-                    Text("Turn on a feature in Settings").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                    Text("Turn on a feature in Settings").font(.system(size: 13)).foregroundStyle(.primary.opacity(0.6))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -185,24 +183,22 @@ private struct FileDrop: ViewModifier {
 private struct TabButton: View {
     let feature: Feature
     let selected: Bool
-    let iconOnly: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: feature.symbol).font(.system(size: 12, weight: .semibold))
-                if !iconOnly { Text(feature.name).font(.system(size: 12.5, weight: .medium)) }
-            }
-            .padding(.horizontal, 11)
-            .frame(height: 28)
-            .foregroundStyle(selected ? Color.white : Color.white.opacity(0.6))
-            .background(Capsule().fill(selected ? Color.white.opacity(0.16) : Color.clear))
-            .contentShape(Capsule())
+            Text(feature.name)
+                .font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
+                .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(feature.name)
-        .accessibilityLabel(feature.name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -216,7 +212,7 @@ struct RoundButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(Color.white.opacity(0.12)))
+                .background(Circle().fill(Color.primary.opacity(0.12)))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -234,8 +230,8 @@ struct PillButtonStyle: ButtonStyle {
             .font(.system(size: 13, weight: .medium))
             .padding(.horizontal, 16)
             .frame(height: 32)
-            .foregroundStyle(primary ? Color.black : Color.white)
-            .background(Capsule().fill(primary ? Color.white : Color.white.opacity(0.14)))
+            .foregroundStyle(primary ? Color.notchSurface : Color.primary)
+            .background(Capsule().fill(primary ? Color.primary : Color.primary.opacity(0.14)))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Capsule())
     }
@@ -248,7 +244,7 @@ struct ProgressRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.16), lineWidth: lineWidth)
+            Circle().stroke(Color.primary.opacity(0.16), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.001, min(1, progress)))
                 .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))

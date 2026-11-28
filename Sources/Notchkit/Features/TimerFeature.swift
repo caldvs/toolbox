@@ -84,7 +84,7 @@ final class TimerFeature: Feature {
                 Text(endedFocus ? "Focus done" : "Break over").font(.system(size: 13, weight: .semibold))
             }),
             right: AnyView(Text(endedFocus ? "\(settings.breakMinutes) min break" : "Next: session \(session)")
-                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))),
+                .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.7))),
             duration: 5
         ))
     }
@@ -129,7 +129,7 @@ private struct TimerOpenView: View {
         HStack(spacing: 22) {
             TimerRing(timer: timer, size: 92, line: 8)
             VStack(alignment: .leading, spacing: 2) {
-                Text(timer.phaseText).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+                Text(timer.phaseText).font(.system(size: 12)).foregroundStyle(.primary.opacity(0.6))
                 Text(timer.timeText)
                     .font(.system(size: 44, weight: .semibold).monospacedDigit())
             }

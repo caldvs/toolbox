@@ -21,6 +21,11 @@ enum Snapshot {
             let view = NotchRootView(model: model)
                 .frame(width: 800, height: 260)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88))
+                .overlay(alignment: .top) {
+                    // The camera housing, so light renders show what the real screen will.
+                    UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                        .fill(Color.black).frame(width: 185, height: 32)
+                }
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
@@ -49,7 +54,12 @@ enum Snapshot {
         model2.open(selecting: "calendar")
         func save2(_ name: String) {
             let renderer = ImageRenderer(content: NotchRootView(model: model2).frame(width: 800, height: 260)
-                .background(Color(red: 0.8, green: 0.84, blue: 0.88)))
+                .background(Color(red: 0.8, green: 0.84, blue: 0.88))
+                .overlay(alignment: .top) {
+                    // The camera housing, so light renders show what the real screen will.
+                    UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                        .fill(Color.black).frame(width: 185, height: 32)
+                })
             renderer.scale = 2
             if let tiff = renderer.nsImage?.tiffRepresentation,
                let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
@@ -59,5 +69,12 @@ enum Snapshot {
         save2("7-calendar-empty")
         cal.workStart = Calendar.current.date(byAdding: .day, value: -400, to: Date())
         save2("8-calendar-anniversary")
+
+        // Light mode.
+        model.isLight = true; model2.isLight = true
+        model.close(); settle(); save("9-light-wings-timer")
+        model.open(selecting: "screenshots"); save("10-light-open-stash")
+        model.open(selecting: "timer"); save("11-light-open-timer")
+        save2("12-light-calendar")
     }
 }

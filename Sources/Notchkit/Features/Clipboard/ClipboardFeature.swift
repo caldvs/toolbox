@@ -119,6 +119,7 @@ final class ClipboardFeature: Feature {
     private func showCard(_ index: Int) {
         host?.close()
         host?.suppressed = true
+        cycleHUD.isLight = host?.isLight ?? false
         cycleHUD.show(index: index)
     }
 
@@ -201,9 +202,9 @@ private struct ClipboardOpenView: View {
         let clips = Array(clipboard.store.clips.prefix(4))
         if clips.isEmpty {
             VStack(spacing: 6) {
-                Image(systemName: "doc.on.clipboard").font(.system(size: 22)).foregroundStyle(.white.opacity(0.5))
+                Image(systemName: "doc.on.clipboard").font(.system(size: 22)).foregroundStyle(.primary.opacity(0.5))
                 Text("Nothing copied yet").font(.system(size: 13, weight: .medium))
-                Text("Copy something and it’ll show up here").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                Text("Copy something and it’ll show up here").font(.system(size: 11)).foregroundStyle(.primary.opacity(0.55))
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {
@@ -215,10 +216,10 @@ private struct ClipboardOpenView: View {
                     Spacer()
                     Button("Search all  ⌃⌘V") { clipboard.togglePanel() }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.primary.opacity(0.8))
                 }
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(.primary.opacity(0.5))
             }
         }
     }
@@ -236,7 +237,7 @@ private struct ClipCard: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(10)
                     .frame(height: 84)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(hovering ? 0.14 : 0.08)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(hovering ? 0.14 : 0.08)))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 if hovering {
                     HStack(spacing: 4) {
@@ -260,7 +261,7 @@ private struct ClipCard: View {
                 Text("\(clip.sourceApp ?? "Unknown app") · \(clip.copiedAt.shortAge)").lineLimit(1)
             }
             .font(.system(size: 11))
-            .foregroundStyle(.white.opacity(0.6))
+            .foregroundStyle(.primary.opacity(0.6))
         }
         .frame(maxWidth: .infinity)
     }
@@ -284,7 +285,7 @@ private struct ClipCard: View {
             Text(clip.text)
                 .font(clip.kind == .code ? .system(size: 11, design: .monospaced) : .system(size: 12))
                 .lineLimit(4)
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(.primary.opacity(0.9))
         }
     }
 
@@ -293,6 +294,7 @@ private struct ClipCard: View {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
                 .frame(width: 24, height: 24)
+                .foregroundStyle(Color.white)
                 .background(Circle().fill(Color.black.opacity(0.75)))
                 .contentShape(Circle())
         }

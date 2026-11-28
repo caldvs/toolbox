@@ -141,6 +141,14 @@ private struct GeneralPage: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Section {
+                    Picker("Appearance", selection: $settings.appearance) {
+                        ForEach(NotchAppearance.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Text("Dark blends with the camera notch. In Light the black notch shows in the middle of the pill.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                Section {
                     Toggle("Launch at login", isOn: $login.enabled)
                     if let error = login.error {
                         Text(error).font(.callout).foregroundStyle(.red)

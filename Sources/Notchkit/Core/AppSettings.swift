@@ -11,6 +11,18 @@ enum DisplayMode: String, CaseIterable, Identifiable {
     }
 }
 
+enum NotchAppearance: String, CaseIterable, Identifiable {
+    case dark, light, system
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .dark: return "Dark"
+        case .light: return "Light"
+        case .system: return "Match macOS"
+        }
+    }
+}
+
 /// UserDefaults-backed preferences. Views bind to these directly.
 final class AppSettings: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -18,6 +30,7 @@ final class AppSettings: ObservableObject {
     private enum Key {
         static let openOnHover = "openOnHover"
         static let displayMode = "displayMode"
+        static let appearance = "notchAppearance"
         static let featureOrder = "featureOrder"
         static let disabledFeatures = "disabledFeatures"
         static let stashMinutes = "stashMinutes"
@@ -28,6 +41,7 @@ final class AppSettings: ObservableObject {
 
     @Published var openOnHover: Bool { didSet { defaults.set(openOnHover, forKey: Key.openOnHover) } }
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
+    @Published var appearance: NotchAppearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
     /// Feature ids, front to back. Sets the tab order and who gets the closed notch first.
     @Published var featureOrder: [String] { didSet { defaults.set(featureOrder, forKey: Key.featureOrder) } }
     @Published var disabledFeatures: [String] { didSet { defaults.set(disabledFeatures, forKey: Key.disabledFeatures) } }
@@ -40,6 +54,15 @@ final class AppSettings: ObservableObject {
     @Published var focusMinutes: Int { didSet { defaults.set(focusMinutes, forKey: Key.focusMinutes) } }
     @Published var breakMinutes: Int { didSet { defaults.set(breakMinutes, forKey: Key.breakMinutes) } }
 
+    /// Whether the notch should be drawn light right now.
+    var notchIsLight: Bool {
+        switch appearance {
+        case .dark: return false
+        case .light: return true
+        case .system: return UserDefaults.standard.string(forKey: "AppleInterfaceStyle") != "Dark"
+        }
+    }
+
     init() {
         defaults.register(defaults: [
             Key.openOnHover: true,
@@ -51,6 +74,7 @@ final class AppSettings: ObservableObject {
         ])
         openOnHover = defaults.bool(forKey: Key.openOnHover)
         displayMode = DisplayMode(rawValue: defaults.string(forKey: Key.displayMode) ?? "") ?? .builtIn
+        appearance = NotchAppearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .dark
         featureOrder = defaults.stringArray(forKey: Key.featureOrder) ?? []
         disabledFeatures = defaults.stringArray(forKey: Key.disabledFeatures) ?? []
         stashMinutes = defaults.integer(forKey: Key.stashMinutes)

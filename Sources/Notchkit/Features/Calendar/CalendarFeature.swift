@@ -173,7 +173,7 @@ private struct CalendarOpenView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 24) {
             MonthGrid(cal: cal).frame(width: 270)
-            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1)
+            Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1)
             AnniversaryPanel(cal: cal).frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 6)
@@ -205,7 +205,7 @@ private struct MonthGrid: View {
                 }
             }
             .font(.system(size: 9, weight: .medium))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(.primary.opacity(0.45))
             .frame(height: 12)
 
             ForEach(Array(cal.weeks.enumerated()), id: \.offset) { _, week in
@@ -227,7 +227,7 @@ private struct MonthGrid: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white.opacity(0.7))
+        .foregroundStyle(.primary.opacity(0.7))
         .accessibilityLabel(label)
     }
 }
@@ -242,7 +242,7 @@ private struct DayCell: View {
             let milestone = cal.milestone(on: day)
             Text(cal.dayNumber(day))
                 .font(.system(size: 10.5, weight: today || milestone != nil ? .bold : .regular).monospacedDigit())
-                .foregroundStyle(milestone != nil && !today ? Color.orange : Color.white.opacity(today ? 1 : 0.85))
+                .foregroundStyle(today ? Color.white : milestone != nil ? Color.orange : Color.primary.opacity(0.85))
                 .frame(width: 24, height: 14)
                 .background(Capsule().fill(today ? Color.notchAccent : Color.clear))
                 .help(milestone.map { "Work anniversary: \($0.label)" } ?? "")
@@ -277,13 +277,13 @@ private struct AnniversaryPanel: View {
                         label("Next milestone")
                         Text("\(next.label) · \(next.date.formatted(.dateTime.day().month(.abbreviated).year())) · \(daysText(cal.daysUntil(next.date)))")
                             .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(.primary.opacity(0.85))
                     }
                 }
             } else {
                 Text("Add your work start date to see how long you’ve been there and your next anniversary.")
                     .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(.primary.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Add start date") { cal.addStartDate() }
                     .buttonStyle(PillButtonStyle(primary: true))
@@ -295,7 +295,7 @@ private struct AnniversaryPanel: View {
         Text(text.uppercased())
             .font(.system(size: 9.5, weight: .semibold))
             .tracking(0.6)
-            .foregroundStyle(.white.opacity(0.5))
+            .foregroundStyle(.primary.opacity(0.5))
     }
 
     private func daysText(_ n: Int) -> String {

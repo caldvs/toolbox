@@ -10,6 +10,7 @@ final class CycleHUDModel: ObservableObject {
     @Published var direction = 1
     @Published var notchWidth: CGFloat = 200
     @Published var notchHeight: CGFloat = 32
+    @Published var isLight = false
 }
 
 /// The peek card shown while holding ⌘⇧ and tapping V. It grows out of the MacBook notch
@@ -20,6 +21,8 @@ final class CycleHUDController {
 
     private let panel: NSPanel
     private let model = CycleHUDModel()
+    /// Set by the clipboard feature from the notch's appearance.
+    var isLight = false
     private let store: ClipStore
 
     init(store: ClipStore) {
@@ -41,6 +44,8 @@ final class CycleHUDController {
     var isVisible: Bool { panel.isVisible }
 
     func show(index: Int) {
+        model.isLight = isLight
+        panel.appearance = NSAppearance(named: isLight ? .aqua : .darkAqua)
         guard store.clips.indices.contains(index) else { hide(); return }
         // Instant, no animation: cycling should feel immediate.
         if !panel.isVisible { place() }
@@ -86,7 +91,7 @@ private struct NotchHUDView: View {
     @ObservedObject var model: CycleHUDModel
     let store: ClipStore
 
-    private let grey = Color.white.opacity(0.55)
+    private let grey = Color.primary.opacity(0.55)
 
     var body: some View {
         let expanded = model.expanded
@@ -97,7 +102,9 @@ private struct NotchHUDView: View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 NotchShape(topRadius: topFlare, bottomRadius: 18)
-                    .fill(Color.black)
+                    .fill(Color.notchSurface)
+                    .overlay(NotchShape(topRadius: topFlare, bottomRadius: 18)
+                        .stroke(Color.black.opacity(model.isLight ? 0.1 : 0), lineWidth: 1))
                     .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
 
                 if expanded, let clip = model.clip {
@@ -111,7 +118,7 @@ private struct NotchHUDView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, model.isLight ? .light : .dark)
     }
 
     private func content(_ clip: Clip) -> some View {
@@ -123,7 +130,7 @@ private struct NotchHUDView: View {
                     .foregroundStyle(grey)
                     .lineLimit(1)
                 Spacer()
-                (Text("\(model.index + 1)").fontWeight(.semibold).foregroundColor(.white)
+                (Text("\(model.index + 1)").fontWeight(.semibold).foregroundColor(.primary)
                     + Text(" / \(model.total)").foregroundColor(grey))
                     .font(.system(size: 11).monospacedDigit())
             }
@@ -132,7 +139,7 @@ private struct NotchHUDView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .clipped()
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .transaction { $0.animation = nil }
     }
 
@@ -148,7 +155,7 @@ private struct NotchHUDView: View {
             HStack(spacing: 10) {
                 if let swatch = Color(cssHex: clip.text) {
                     RoundedRectangle(cornerRadius: 6).fill(swatch).frame(width: 36, height: 36)
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.2)))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.2)))
                 }
                 Text(clip.text).font(.system(size: 13, design: .monospaced))
             }
@@ -163,7 +170,7 @@ private struct NotchHUDView: View {
 
     private func icon(_ clip: Clip) -> some View {
         RoundedRectangle(cornerRadius: 4)
-            .fill(Color.white.opacity(0.12))
+            .fill(Color.primary.opacity(0.12))
             .frame(width: 16, height: 16)
             .overlay {
                 if clip.kind == .color, let swatch = Color(cssHex: clip.text) {
@@ -171,7 +178,7 @@ private struct NotchHUDView: View {
                 } else {
                     Image(systemName: clip.kind.symbol)
                         .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(.primary.opacity(0.85))
                 }
             }
             .accessibilityHidden(true)
@@ -185,7 +192,7 @@ private struct NotchHUDView: View {
             ForEach(0..<count, id: \.self) { i in
                 let current = start + i == model.index
                 Capsule()
-                    .fill(current ? Color.white : Color.white.opacity(0.28))
+                    .fill(current ? Color.primary : Color.primary.opacity(0.28))
                     .frame(width: current ? 16 : 5, height: 5)
             }
         }

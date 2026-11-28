@@ -181,10 +181,10 @@ final class ScreenshotsFeature: Feature {
                 ShotThumb(url: shot.url)
                     .frame(width: 46, height: 30)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary, lineWidth: 1.5))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Captured").font(.system(size: 13, weight: .semibold))
-                    Text("Kept in the notch").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    Text("Kept in the notch").font(.system(size: 11)).foregroundStyle(.primary.opacity(0.6))
                 }
             }),
             right: AnyView(CountBadge(count: shots.count))
@@ -277,7 +277,7 @@ private struct ShotThumb: View {
         if let image = ThumbCache.image(for: url) {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
         } else {
-            Rectangle().fill(Color.white.opacity(0.1))
+            Rectangle().fill(Color.primary.opacity(0.1))
         }
     }
 }
@@ -289,6 +289,7 @@ private struct CountBadge: View {
             .font(.system(size: 12, weight: .semibold))
             .padding(.horizontal, 7)
             .frame(minWidth: 22, minHeight: 22)
+            .foregroundStyle(Color.white)
             .background(Capsule().fill(Color.notchAccent))
             .accessibilityLabel("\(count) screenshots kept")
     }
@@ -300,9 +301,9 @@ private struct StashOpenView: View {
     var body: some View {
         if stash.shots.isEmpty {
             VStack(spacing: 6) {
-                Image(systemName: "camera.viewfinder").font(.system(size: 22)).foregroundStyle(.white.opacity(0.5))
+                Image(systemName: "camera.viewfinder").font(.system(size: 22)).foregroundStyle(.primary.opacity(0.5))
                 Text("No screenshots yet").font(.system(size: 13, weight: .medium))
-                Text("Press ⇧⌘4 and they'll show up here").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                Text("Press ⇧⌘4 and they'll show up here").font(.system(size: 11)).foregroundStyle(.primary.opacity(0.55))
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {
@@ -318,7 +319,7 @@ private struct StashOpenView: View {
                     Text("\(stash.shots.count) kept")
                 }
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(.primary.opacity(0.5))
             }
         }
     }
@@ -358,6 +359,7 @@ private struct ShotCard: View {
                     Text("Copied")
                         .font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 8).padding(.vertical, 3)
+                        .foregroundStyle(Color.white)
                         .background(Capsule().fill(Color.notchAccent))
                 }
             }
@@ -375,9 +377,9 @@ private struct ShotCard: View {
             .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
 
             HStack(spacing: 4) {
-                Text(shot.created.ageText).foregroundStyle(.white.opacity(0.85))
+                Text(shot.created.ageText).foregroundStyle(.primary.opacity(0.85))
                 Spacer(minLength: 0)
-                if pinned { Image(systemName: "pin.fill").foregroundStyle(.white.opacity(0.6)) }
+                if pinned { Image(systemName: "pin.fill").foregroundStyle(.primary.opacity(0.6)) }
             }
             .font(.system(size: 11, weight: .medium))
         }
@@ -389,6 +391,7 @@ private struct ShotCard: View {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
                 .frame(width: 24, height: 24)
+                .foregroundStyle(Color.white)
                 .background(Circle().fill(Color.black.opacity(0.7)))
                 .contentShape(Circle())
         }

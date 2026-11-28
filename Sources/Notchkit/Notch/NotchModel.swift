@@ -3,11 +3,8 @@ import SwiftUI
 
 /// State of the notch: closed, showing an event, or open on a tab.
 final class NotchModel: ObservableObject {
-    static let openWidth: CGFloat = 720
+    static let openWidth: CGFloat = 780
     static let contentHeight: CGFloat = 132
-    /// The line under the tabs naming the open tab and what it's for.
-    static let headerHeight: CGFloat = 18
-    static let headerGap: CGFloat = 14
     static let wingWidth: CGFloat = 78
     static let eventWingWidth: CGFloat = 190
     /// True while `--snapshot` renders views offscreen.
@@ -21,6 +18,8 @@ final class NotchModel: ObservableObject {
     @Published var hasNotch = true
     /// Hides the notch shape while another notch card (the clipboard's ⌘⇧V card) is showing.
     @Published var suppressed = false
+    /// Light mode for the notch (Settings → General → Appearance).
+    @Published var isLight = false
 
     let registry: FeatureRegistry
     var onOpenSettings: (_ page: String?) -> Void = { _ in }
@@ -58,7 +57,7 @@ final class NotchModel: ObservableObject {
         switch look {
         case .open:
             return CGSize(width: Self.openWidth,
-                          height: n.height + Self.headerGap + Self.headerHeight + Self.headerGap + Self.contentHeight + 18)
+                          height: n.height + 14 + Self.contentHeight + 18)
         case .event: return CGSize(width: n.width + Self.eventWingWidth * 2, height: n.height + 12)
         case .wings: return CGSize(width: n.width + Self.wingWidth * 2, height: n.height)
         case .idle: return n

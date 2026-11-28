@@ -54,10 +54,25 @@ final class NotchController {
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.place() }
+        applyAppearance()
+        settings.$appearance
+            .dropFirst()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.applyAppearance() } }
+            .store(in: &bag)
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
+        ) { [weak self] _ in self?.applyAppearance() }
         settings.$displayMode
             .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.place() } }
             .store(in: &bag)
+    }
+
+    /// Light or dark notch, from Settings → General → Appearance (and macOS, for "Match macOS").
+    private func applyAppearance() {
+        let light = settings.notchIsLight
+        model.isLight = light
+        panel.appearance = NSAppearance(named: light ? .aqua : .darkAqua)
     }
 
     private func targetScreen() -> NSScreen? {
