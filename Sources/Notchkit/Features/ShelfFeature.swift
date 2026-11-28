@@ -14,6 +14,9 @@ struct ShelfItem: Codable, Hashable {
 /// Drop files or links on the notch, or paste a link, to hold them for later; drag them back out when you need them.
 final class ShelfFeature: Feature {
     @Published private(set) var items: [ShelfItem]
+    @Published var hovered: URL?
+    /// The item just copied, shown with a tick for a moment.
+    @Published var justCopied: URL?
     private static let key = "shelfItems2"
 
     init() {
@@ -108,6 +111,9 @@ final class ShelfFeature: Feature {
         return false
     }
 
+    /// `--snapshot` only: show these items without saving them.
+    func showForSnapshot(_ items: [ShelfItem]) { self.items = items }
+
     func add(_ item: ShelfItem) {
         if let i = items.firstIndex(where: { $0.url == item.url }) {
             // Same link again: move it up, keep the better title.
@@ -130,15 +136,28 @@ final class ShelfFeature: Feature {
         save()
     }
 
-    /// Copies a link: the URL as text, and the titled link as rich text (so Teams shows the title again).
-    func copyLink(_ item: ShelfItem) {
+    /// Puts an item on the clipboard so ⌘V pastes it: a file as the file itself (Finder, Mail, Slack, Teams
+    /// take it as an attachment), a link as its URL plus rich text that shows its title again.
+    func copy(_ item: ShelfItem) {
         let pb = NSPasteboard.general
         pb.clearContents()
-        if let rtf = PasteboardWatcher.linkRTF(LinkExtractor.Link(url: item.url, title: item.title)) {
-            pb.setData(rtf, forType: .rtf)
+        if item.isLink {
+            if let rtf = PasteboardWatcher.linkRTF(LinkExtractor.Link(url: item.url, title: item.title)) {
+                pb.setData(rtf, forType: .rtf)
+            }
+            pb.setString(item.url.absoluteString, forType: .string)
+        } else {
+            pb.writeObjects([item.url as NSURL])
         }
-        pb.setString(item.url.absoluteString, forType: .string)
+        justCopied = item.url
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+            if self?.justCopied == item.url { self?.justCopied = nil }
+        }
     }
+
+    func open(_ item: ShelfItem) { NSWorkspace.shared.open(item.url) }
+
+    func reveal(_ item: ShelfItem) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
 
     private func save() {
         if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: Self.key) }
@@ -193,12 +212,16 @@ private struct ShelfOpenView: View {
             DropZone(shelf: shelf)
         } else {
             HStack(spacing: 12) {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 6) {
-                        ForEach(shelf.items, id: \.self) { item in
-                            ShelfChip(item: item, shelf: shelf)
-                        }
+                let rows = VStack(spacing: 6) {
+                    ForEach(shelf.items, id: \.self) { item in
+                        ShelfChip(item: item, shelf: shelf)
                     }
+                }
+                // Three rows fit; only scroll past that (also, offscreen renders can't draw scroll views).
+                if shelf.items.count > 3 {
+                    ScrollView(.vertical, showsIndicators: false) { rows }
+                } else {
+                    VStack(spacing: 0) { rows; Spacer(minLength: 0) }
                 }
                 VStack(spacing: 8) {
                     DropZone(shelf: shelf, compact: true)
@@ -215,6 +238,7 @@ private struct ShelfChip: View {
     @ObservedObject var shelf: ShelfFeature
 
     var body: some View {
+        let hovering = shelf.hovered == item.url
         HStack(spacing: 10) {
             icon.frame(width: 24, height: 24)
             Text(item.name)
@@ -223,21 +247,35 @@ private struct ShelfChip: View {
                 .lineLimit(1)
                 .truncationMode(item.isLink ? .tail : .middle)
             Spacer(minLength: 4)
-            Text(detail).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.5)).lineLimit(1)
-            if item.isLink {
-                round("doc.on.doc", "Copy link") { shelf.copyLink(item) }
+            if shelf.justCopied == item.url {
+                Label("Copied · ⌘V to paste", systemImage: "checkmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.notchAccent)
+                    .fixedSize()
+            } else if hovering {
+                HStack(spacing: 4) {
+                    round("arrow.up.forward.app", item.isLink ? "Open in browser" : "Open") { shelf.open(item) }
+                    if !item.isLink { round("folder", "Show in Finder") { shelf.reveal(item) } }
+                    round("xmark", "Remove \(item.name) from shelf") { shelf.remove(item) }
+                }
+            } else {
+                Text(detail).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.5)).lineLimit(1)
             }
-            round("xmark", "Remove \(item.name) from shelf") { shelf.remove(item) }
         }
         .padding(.horizontal, 10)
         .frame(height: 38)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(hovering ? 0.12 : 0.08)))
         .contentShape(Rectangle())
-        .onTapGesture { if item.isLink { NSWorkspace.shared.open(item.url) } }
-        .help(item.isLink ? "\(item.url.absoluteString)\nClick to open, drag to use" : "Drag to use")
+        .onHover { inside in
+            if inside { shelf.hovered = item.url } else if shelf.hovered == item.url { shelf.hovered = nil }
+        }
+        .onTapGesture { shelf.copy(item) }
+        .help(item.isLink ? "\(item.url.absoluteString)\nClick to copy, drag to use" : "Click to copy, drag to use")
         .onDrag {
             item.isLink ? NSItemProvider(object: item.url as NSURL) : (NSItemProvider(contentsOf: item.url) ?? NSItemProvider())
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Copy") { shelf.copy(item) }
     }
 
     @ViewBuilder private var icon: some View {

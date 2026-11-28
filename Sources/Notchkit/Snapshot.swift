@@ -120,6 +120,11 @@ enum Snapshot {
             return (url, Date().addingTimeInterval(-Double(i * 7 + 1) * 60))
         }
         stash.showForSnapshot(fakes)
+        shelf.showForSnapshot([
+            ShelfItem(url: URL(string: "https://contoso.sharepoint.com/sites/Team/Plan.docx")!, title: "Document"),
+            ShelfItem(url: fakes[0].0),
+            ShelfItem(url: fakes[1].0),
+        ])
         let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf]
         let registry4 = FeatureRegistry(features: everything, settings: settings)
         func tile(_ id: String?, light: Bool) -> some View {

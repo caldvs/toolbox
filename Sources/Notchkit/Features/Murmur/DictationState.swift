@@ -56,6 +56,10 @@ final class DictationState: ObservableObject {
     private let fnMonitor = FnKeyMonitor()
     private var targetApp: String?
     private var noticeTask: Task<Void, Never>?
+    /// While a dictation with nowhere to go waits for a text field (`waitForTextField`).
+    private var waitTask: Task<Void, Never>?
+    private var escMonitor: Any?
+    static let waitForFieldSeconds: Double = 30
     private var permissionTimer: Timer?
 
     init() {
@@ -111,6 +115,7 @@ final class DictationState: ObservableObject {
         guard running else { return }
         running = false
         cancelDictation()
+        stopWaiting()
         fnMonitor.stop()
         permissionTimer?.invalidate()
         permissionTimer = nil
@@ -196,6 +201,7 @@ final class DictationState: ObservableObject {
         guard phase == .idle || isNotice else { return }
         guard micGranted else { flash("Allow microphone access in Settings"); return }
         guard modelStatus == .ready else { flash(modelStatus.isWorking ? "Speech model still loading…" : "Speech model not ready"); return }
+        stopWaiting()  // a new dictation replaces one still waiting for a text field (it stays in the notch)
         targetApp = NSWorkspace.shared.frontmostApplication?.localizedName
         do {
             try recorder.start()
@@ -236,7 +242,7 @@ final class DictationState: ObservableObject {
                     history.insert(entry, at: 0)
                     MurmurStore.save(history, "history.json")
                     keepUnplaced(entry)
-                    flash("No text field — kept in the notch")
+                    waitForTextField(entry, restore: restore)
                     return
                 }
                 if let prev = TextInserter.precedingCharacter(), !prev.isWhitespace, !"([{\"'“‘/".contains(prev) {
@@ -262,6 +268,50 @@ final class DictationState: ObservableObject {
         _ = recorder.stop()
         level = 0
         phase = .idle
+    }
+
+    /// No text field when the dictation finished: for the next 30 seconds, type it into the first text
+    /// field that gets focus. Esc, a new dictation, or the time running out leaves it in the notch instead.
+    private func waitForTextField(_ entry: Dictation, restore: Bool) {
+        stopWaiting()
+        noticeTask?.cancel()
+        phase = .notice("Click a text field to insert · esc cancels")
+        escMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53 else { return }  // Esc
+            MainActor.assumeIsolated { self?.endWaiting("Kept in the notch") }
+        }
+        waitTask = Task { [weak self] in
+            let deadline = Date().addingTimeInterval(Self.waitForFieldSeconds)
+            while Date() < deadline {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let self, !Task.isCancelled else { return }
+                if TextInserter.focus() == .text {
+                    var text = entry.text
+                    if let prev = TextInserter.precedingCharacter(), !prev.isWhitespace, !"([{\"'“‘/".contains(prev) {
+                        text = " " + text
+                    }
+                    self.stopWaiting()
+                    self.dismissUnplaced(entry)  // placed now; it stays in history
+                    TextInserter.insert(text, restoreClipboard: restore)
+                    self.phase = .idle
+                    return
+                }
+            }
+            self?.endWaiting("Kept in the notch")
+        }
+    }
+
+    private func stopWaiting() {
+        waitTask?.cancel()
+        waitTask = nil
+        if let escMonitor { NSEvent.removeMonitor(escMonitor) }
+        escMonitor = nil
+    }
+
+    private func endWaiting(_ message: String) {
+        guard waitTask != nil else { return }
+        stopWaiting()
+        flash(message)
     }
 
     private var isNotice: Bool { if case .notice = phase { return true }; return false }
