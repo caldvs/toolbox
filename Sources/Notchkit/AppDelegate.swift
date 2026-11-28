@@ -13,13 +13,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let features: [Feature] = [
             ScreenshotsFeature(settings: settings),
             ClipboardFeature(),
+            CalendarFeature(),
             TimerFeature(settings: settings),
             ShelfFeature(),
         ]
         registry = FeatureRegistry(features: features, settings: settings)
         model = NotchModel(registry: registry)
         settingsWindow = SettingsWindowController(settings: settings, registry: registry)
-        model.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
+        model.onOpenSettings = { [weak self] page in self?.settingsWindow.show(page: page) }
 
         for feature in features {
             feature.host = model

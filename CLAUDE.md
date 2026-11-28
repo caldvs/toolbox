@@ -1,6 +1,6 @@
 # Notchkit (working name)
 
-A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
+A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Calendar, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
 
 ## Build and run
 
@@ -30,6 +30,7 @@ swift build                          # compile check
 | `Notch/NotchView.swift` | NotchShape and all notch SwiftUI |
 | `Features/ScreenshotsFeature.swift` | Recent screenshots, Keep Desktop clean, move screenshots off the Desktop |
 | `Features/Clipboard/` | Clipboard history ported from ~/Developer/stash (the standalone Stash app): ClipStore, PasteboardWatcher, Paster, HotKey, QuickPanel (⌃⌘V), CycleHUD (⌘⇧V card) |
+| `Features/Calendar/` | Month view + work anniversaries from a start date (`WorkTenure`: monthly to 11 months, then every 6 months) |
 | `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; file drop shelf |
 | `Settings/SettingsWindow.swift` | Settings window: General, Features (reorder/toggle), a page per feature |
 

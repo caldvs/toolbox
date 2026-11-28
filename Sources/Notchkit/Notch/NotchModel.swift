@@ -20,7 +20,7 @@ final class NotchModel: ObservableObject {
     @Published var suppressed = false
 
     let registry: FeatureRegistry
-    var onOpenSettings: () -> Void = {}
+    var onOpenSettings: (_ page: String?) -> Void = { _ in }
 
     private var bag = Set<AnyCancellable>()
     private var eventWork: DispatchWorkItem?

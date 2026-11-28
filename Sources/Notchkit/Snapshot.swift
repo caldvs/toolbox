@@ -39,5 +39,25 @@ enum Snapshot {
         model.open(selecting: "screenshots"); save("4-open-stash")
         model.open(selecting: "timer"); save("5-open-timer")
         model.open(selecting: "shelf"); save("6-open-shelf")
+
+        // Calendar, with a made-up start date (not saved): first without one, then with one.
+        let cal = CalendarFeature(persist: false)
+        let registry2 = FeatureRegistry(features: [stash, cal, timer, shelf], settings: settings)
+        let model2 = NotchModel(registry: registry2)
+        cal.host = model2
+        model2.notchSize = model.notchSize
+        model2.open(selecting: "calendar")
+        func save2(_ name: String) {
+            let renderer = ImageRenderer(content: NotchRootView(model: model2).frame(width: 800, height: 260)
+                .background(Color(red: 0.8, green: 0.84, blue: 0.88)))
+            renderer.scale = 2
+            if let tiff = renderer.nsImage?.tiffRepresentation,
+               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                try? png.write(to: dir.appendingPathComponent("\(name).png"))
+            }
+        }
+        save2("7-calendar-empty")
+        cal.workStart = Calendar.current.date(byAdding: .day, value: -400, to: Date())
+        save2("8-calendar-anniversary")
     }
 }

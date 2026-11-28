@@ -41,6 +41,37 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
+        return ok && tenure()
+    }
+
+    private static func tenure() -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/London")!
+        func day(_ y: Int, _ m: Int, _ d: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: d))! }
+        func same(_ a: Date?, _ b: Date) -> Bool { a.map { cal.isDate($0, inSameDayAs: b) } ?? false }
+
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        let milestones = (1...30).filter(WorkTenure.isMilestone).map { WorkTenure.label(months: $0) }
+        check(milestones == ["1 month", "2 months", "3 months", "4 months", "5 months", "6 months", "7 months",
+                             "8 months", "9 months", "10 months", "11 months", "1 year", "1.5 years", "2 years", "2.5 years"],
+              "milestones: monthly to 11 months, then every 6 months")
+
+        let start = day(2025, 1, 31)
+        check(same(WorkTenure.date(start: start, months: 1, calendar: cal), day(2025, 2, 28)), "31 Jan + 1 month = 28 Feb")
+        check(same(WorkTenure.date(start: start, months: 2, calendar: cal), day(2025, 3, 31)), "31 Jan + 2 months = 31 Mar")
+
+        let next = WorkTenure.next(onOrAfter: day(2026, 2, 1), start: start, calendar: cal)
+        check(next?.label == "1.5 years" && same(next?.date, day(2026, 7, 31)), "after 1 year the next is 1.5 years on 31 Jul 2026")
+        check(WorkTenure.milestone(on: day(2026, 1, 31), start: start, calendar: cal)?.label == "1 year", "1 year on the day")
+        check(WorkTenure.milestone(on: day(2026, 2, 1), start: start, calendar: cal) == nil, "no milestone the day after")
+        check(WorkTenure.duration(from: start, to: day(2026, 3, 5), calendar: cal) == "1 year, 1 month, 5 days", "duration text")
+        check(WorkTenure.duration(from: day(2026, 3, 8), to: day(2026, 3, 5), calendar: cal) == "Starts in 3 days", "future start")
+        check(WorkTenure.milestones(inMonthOf: day(2025, 6, 10), start: start, calendar: cal).map(\.months) == [5],
+              "June 2025 holds the 5-month mark")
         return ok
     }
 }

@@ -129,7 +129,7 @@ private struct OpenNotchView: View {
                     RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open") {
                         model.pinned.toggle()
                     }
-                    RoundButton(symbol: "gearshape", label: "Settings") { model.onOpenSettings() }
+                    RoundButton(symbol: "gearshape", label: "Settings") { model.onOpenSettings(nil) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -187,6 +187,7 @@ private struct TabButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .help(feature.name)
         .accessibilityLabel(feature.name)
     }
 }
