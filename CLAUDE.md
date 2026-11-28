@@ -1,6 +1,6 @@
 # Notchkit (working name)
 
-A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Calendar, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
+A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Murmur dictation, Calendar, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
 
 ## Build and run
 
@@ -9,7 +9,8 @@ swift build                          # compile check
 ./scripts/build-app.sh --run         # → build/Notchkit.app, signed, relaunched
 ./scripts/build-app.sh --install     # also copies to /Applications (needed for Launch at login)
 .build/debug/Notchkit --snapshot DIR # renders each notch look to PNGs offscreen
-.build/debug/Notchkit --selftest     # checks the screenshot-moving logic in temp folders
+.build/debug/Notchkit --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules
+.build/debug/Notchkit --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
 open build/Notchkit.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
 ```
 
@@ -31,6 +32,7 @@ open build/Notchkit.app --args --settings general  # opens Settings on a page (g
 | `Notch/NotchView.swift` | NotchShape and all notch SwiftUI |
 | `Features/ScreenshotsFeature.swift` | Recent screenshots, Keep Desktop clean, move screenshots off the Desktop |
 | `Features/Clipboard/` | Clipboard history ported from ~/Developer/stash (the standalone Stash app): ClipStore, PasteboardWatcher, Paster, HotKey, QuickPanel (⌃⌘V), CycleHUD (⌘⇧V card) |
+| `Features/Murmur/` | Hold-fn dictation ported from ~/Developer/murmur (see its CLAUDE.md for how dictation, the near-voice gate and the sounds work). `DictationState` (was AppState), `MurmurStore`, `DictationOverlay` (its own island under the notch; the notch is suppressed meanwhile), `MurmurFeature` (tab + settings). Parakeet via the FluidAudio package (first build downloads it). Dictations with no text field focused (`TextInserter.focus() == .notText`) go to `unplaced` (1–10, default 5) and show in the tab and as a wing count |
 | `Features/Calendar/` | Month view + work anniversaries from a start date (`WorkTenure`: monthly to 11 months, then every 6 months) |
 | `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; file drop shelf |
 | `Settings/SettingsWindow.swift` | Settings window: General, Features (reorder/toggle), a page per feature |
@@ -41,7 +43,7 @@ Adding a feature: subclass `Feature`, add it to the array in `AppDelegate`. Stop
 
 - **To-dos stay in Jot** (~/Developer/jot). Don't add a to-do feature here.
 - Clipboard keeps the exact behaviour of the standalone Stash app (see ~/Developer/stash/CLAUDE.md, "Behaviour the user has chosen"): instant ⌘⇧V card with no animation, no wrap stepping back, ⌃⌘V panel. Its data stays in `~/Library/Application Support/Stash` and its settings were imported once from the `app.stash.mac` defaults. Don't run both apps at once: they fight over ⌘⇧V.
-- Murmur (dictation) may come in later as an off-by-default feature.
+- Murmur (dictation) is in, on by default, replacing the standalone Murmur app. Its history and dictionary stay in `~/Library/Application Support/Murmur`; its settings were imported once from `dev.callum.murmur`. Don't run both apps: they'd both answer fn. Murmur's design choices (the small waveform island, Tap sound, defaults) carry over.
 
 Open notch: tab names as words, split either side of the camera (first half left), pin and settings far right. Appearance (Settings → General): Dark (default, blends with the camera), Light, or Match macOS. Colours use `.primary` and `Color.notchSurface`; text on the accent or on black circles is explicitly white. The idle shape is hidden in Light.
 

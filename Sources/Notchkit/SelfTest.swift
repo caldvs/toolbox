@@ -41,7 +41,7 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
-        return ok && tenure() && copies() && watcher()
+        return ok && tenure() && copies() && watcher() && murmur()
     }
 
     /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).
@@ -122,6 +122,43 @@ enum SelfTest {
         check(WorkTenure.duration(from: day(2026, 3, 8), to: day(2026, 3, 5), calendar: cal) == "Starts in 3 days", "future start")
         check(WorkTenure.milestones(inMonthOf: day(2025, 6, 10), start: start, calendar: cal).map(\.months) == [5],
               "June 2025 holds the 5-month mark")
+        return ok
+    }
+
+    /// Murmur's text clean-up and fn key rules (ported from its own test suite).
+    private static func murmur() -> Bool {
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        let clean = { (s: String, fillers: Bool, reps: [Replacement]) in
+            TextCleanup.process(s, removeFillers: fillers, replacements: reps)
+        }
+        check(clean("Hey, um, can we move it to uh Thursday?", true, []) == "Hey, can we move it to Thursday?",
+              "Murmur removes filler words")
+        check(clean("Um, so the build is green.", true, []) == "So the build is green.", "and recapitalises after one")
+        check(clean("Bring an umbrella and hummus to Uhura.", true, []) == "Bring an umbrella and hummus to Uhura.",
+              "but keeps words that start like fillers")
+        let reps = [Replacement(from: "cloud code", to: "Claude Code"), Replacement(from: "jot", to: "Jot")]
+        check(clean("Open Cloud Code and jot it down, not jotting.", false, reps) == "Open Claude Code and Jot it down, not jotting.",
+              "dictionary replaces whole words, any case")
+
+        final class Log { var events: [String] = [] }
+        func run(_ steps: (FnKeyMonitor) -> Void) -> [String] {
+            let m = FnKeyMonitor(), log = Log()
+            m.onPress = { log.events.append("press") }
+            m.onRelease = { log.events.append("release") }
+            m.onCancel = { log.events.append("cancel") }
+            steps(m)
+            return log.events
+        }
+        check(run { $0.flagsChanged(keyCode: 63, flags: .function); $0.flagsChanged(keyCode: 63, flags: []) }
+              == ["press", "release"], "hold fn and let go dictates")
+        check(run { $0.flagsChanged(keyCode: 63, flags: .function); $0.keyDown(); $0.flagsChanged(keyCode: 63, flags: []) }
+              == ["press", "cancel"], "fn + another key cancels, so fn shortcuts still work")
+        check(run { $0.flagsChanged(keyCode: 55, flags: .command); $0.flagsChanged(keyCode: 63, flags: [.command, .function])
+                    $0.flagsChanged(keyCode: 63, flags: .command) }.isEmpty, "fn with ⌘ held is a shortcut, not dictation")
         return ok
     }
 }

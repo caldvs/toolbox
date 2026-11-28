@@ -1,0 +1,88 @@
+import Foundation
+import FluidAudio
+
+enum SpeechModel: String, CaseIterable, Identifiable {
+    case parakeetV2 = "v2"
+    case parakeetV3 = "v3"
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .parakeetV2: return "Parakeet v2"
+        case .parakeetV3: return "Parakeet v3"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .parakeetV2: return "English only. The most accurate choice for English."
+        case .parakeetV3: return "25 European languages, detected automatically."
+        }
+    }
+    var version: AsrModelVersion {
+        switch self {
+        case .parakeetV2: return .v2
+        case .parakeetV3: return .v3
+        }
+    }
+}
+
+/// Runs NVIDIA Parakeet TDT on-device via FluidAudio (CoreML / Neural Engine).
+actor Transcriber {
+    private var manager: AsrManager?
+    private var loaded: SpeechModel?
+    private var vad: VadManager?
+    private let converter = AudioConverter()
+
+    var isReady: Bool { manager != nil }
+
+    func load(_ model: SpeechModel, progress: @escaping @Sendable (Double) -> Void) async throws {
+        if loaded == model, manager != nil { return }
+        manager = nil
+        let models = try await AsrModels.downloadAndLoad(
+            version: model.version,
+            progressHandler: { p in progress(p.fractionCompleted) }
+        )
+        let m = AsrManager(config: .default)
+        try await m.loadModels(models)
+        manager = m
+        loaded = model
+        // Silero voice-activity detection (small, cached by FluidAudio). If it fails to load,
+        // dictation still works, just without the no-speech guard.
+        if vad == nil { vad = try? await VadManager() }
+        // Warm up both models so the first real dictation is fast.
+        var state = TdtDecoderState.make(decoderLayers: await m.decoderLayerCount)
+        _ = try? await m.transcribe([Float](repeating: 0, count: 16_000), decoderState: &state)
+        if let vad { _ = try? await Self.speechDuration([Float](repeating: 0, count: 16_000), vad: vad) }
+    }
+
+    /// Transcribes a clip. Returns "" when there's no near, real speech in it: Parakeet otherwise tends to
+    /// invent a word ("Yeah.") from key clicks, breaths or room noise, and would happily type a TV in the background.
+    /// `gateDB` is the near-voice threshold (see `NearVoiceGate.threshold`); nil keeps everything above silence.
+    func transcribe(_ samples: [Float], sampleRate: Double, gateDB: Float? = nil) async throws -> Transcript {
+        guard let manager else { return Transcript(text: "", voiceLevel: nil) }
+        let audio = sampleRate == 16_000 ? samples : try converter.resample(samples, from: sampleRate)
+        // Keep only close-up sound, cropped and surrounded by clean silence.
+        guard let isolated = NearVoiceGate.isolate(audio, thresholdDB: gateDB) else {
+            return Transcript(text: "", voiceLevel: nil)
+        }
+        if let vad, try await Self.speechDuration(isolated, vad: vad) < Self.minSpeech {
+            return Transcript(text: "", voiceLevel: nil)
+        }
+        var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+        let result = try await manager.transcribe(isolated, decoderState: &state)
+        return Transcript(text: result.text, voiceLevel: NearVoiceGate.voiceLevel(of: isolated))
+    }
+
+    struct Transcript {
+        var text: String
+        /// Loudness of the speech that was kept, for learning the user's voice level.
+        var voiceLevel: Float?
+    }
+
+    /// Shorter than this and it's not a word anyone meant to dictate.
+    static let minSpeech: TimeInterval = 0.2
+
+    static func speechDuration(_ audio16k: [Float], vad: VadManager) async throws -> TimeInterval {
+        try await vad.segmentSpeech(audio16k).reduce(0) { $0 + $1.duration }
+    }
+}

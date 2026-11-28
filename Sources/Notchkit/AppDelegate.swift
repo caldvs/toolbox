@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let features: [Feature] = [
             ScreenshotsFeature(settings: settings),
             ClipboardFeature(),
+            MurmurFeature(),
             CalendarFeature(),
             TimerFeature(settings: settings),
             ShelfFeature(),

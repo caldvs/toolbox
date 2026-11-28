@@ -18,7 +18,9 @@
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
-    <key>LSUIElement</key>
+    <key>NSMicrophoneUsageDescription</key>
+	<string>Murmur listens only while you hold the fn key, and transcribes on this Mac.</string>
+	<key>LSUIElement</key>
     <true/>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>

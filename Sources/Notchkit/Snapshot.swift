@@ -76,5 +76,28 @@ enum Snapshot {
         model.open(selecting: "screenshots"); save("10-light-open-stash")
         model.open(selecting: "timer"); save("11-light-open-timer")
         save2("12-light-calendar")
+
+        // Murmur: the tab with your real history (read only), then with words that had nowhere to go.
+        let murmur = MurmurFeature()
+        let registry3 = FeatureRegistry(features: [stash, murmur, cal, timer, shelf], settings: settings)
+        let model3 = NotchModel(registry: registry3)
+        murmur.host = model3
+        model3.notchSize = model.notchSize
+        func save3(_ name: String) {
+            let renderer = ImageRenderer(content: NotchRootView(model: model3).frame(width: 800, height: 260)
+                .background(Color(red: 0.8, green: 0.84, blue: 0.88)))
+            renderer.scale = 2
+            if let tiff = renderer.nsImage?.tiffRepresentation,
+               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                try? png.write(to: dir.appendingPathComponent("\(name).png"))
+            }
+        }
+        model3.open(selecting: "murmur"); save3("13-murmur")
+        murmur.state.unplaced = [  // in memory only, never saved
+            Dictation(date: Date(), text: "Remember to send Sam the deck before Friday's review", duration: 3, app: "Finder"),
+            Dictation(date: Date().addingTimeInterval(-600), text: "Book the table for eight at seven thirty", duration: 2, app: "Safari"),
+        ]
+        save3("14-murmur-unplaced")
+        model3.close(); settle(); save3("15-murmur-wing")
     }
 }
