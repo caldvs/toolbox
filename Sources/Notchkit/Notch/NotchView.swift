@@ -116,7 +116,7 @@ private struct OpenNotchView: View {
             HStack(spacing: 0) {
                 HStack(spacing: 4) {
                     ForEach(tabs) { feature in
-                        TabButton(feature: feature, selected: current?.id == feature.id, iconOnly: tabs.count > 3) {
+                        TabButton(feature: feature, selected: current?.id == feature.id, iconOnly: true) {
                             model.selectedID = feature.id
                         }
                     }
@@ -134,6 +134,20 @@ private struct OpenNotchView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: model.notchSize.height)
+            .padding(.bottom, NotchModel.headerGap - 14)
+
+            // The open tab's name and what it's for.
+            if let current {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(current.name).font(.system(size: 13, weight: .semibold))
+                    Text(current.summary).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .frame(height: NotchModel.headerHeight)
+                .padding(.horizontal, 6)
+                .padding(.bottom, NotchModel.headerGap - 14)
+            }
 
             Group {
                 if let current {

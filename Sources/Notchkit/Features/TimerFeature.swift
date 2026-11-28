@@ -18,7 +18,7 @@ final class TimerFeature: Feature {
         remaining = settings.focusMinutes * 60
         super.init(id: "timer", name: "Timer", symbol: "timer",
                    tint: Color(red: 0.76, green: 0.25, blue: 0.05),
-                   summary: "Pomodoro focus and break sessions")
+                   summary: "Focus sessions with short breaks in between")
     }
 
     var total: Int { (phase == .focus ? settings.focusMinutes : settings.breakMinutes) * 60 }

@@ -12,7 +12,7 @@ final class ShelfFeature: Feature {
         items = saved.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
         super.init(id: "shelf", name: "Shelf", symbol: "tray.full",
                    tint: Color(red: 0.08, green: 0.5, blue: 0.24),
-                   summary: "Drop any file on the notch to hold it")
+                   summary: "Somewhere to park files until you need them")
     }
 
     override var isLive: Bool { !items.isEmpty }

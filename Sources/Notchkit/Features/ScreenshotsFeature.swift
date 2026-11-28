@@ -34,7 +34,7 @@ final class ScreenshotsFeature: Feature {
         pinned = Set(UserDefaults.standard.stringArray(forKey: "stashPinned") ?? [])
         super.init(id: "screenshots", name: "Screenshots", symbol: "camera.viewfinder",
                    tint: Color(red: 0.05, green: 0.45, blue: 0.56),
-                   summary: "Recent screenshots, kept off your Desktop")
+                   summary: "Your latest screenshots, kept handy and off your Desktop")
     }
 
     override var closedBehaviour: String { "Pops up on capture" }

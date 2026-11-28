@@ -33,7 +33,7 @@ final class ClipboardFeature: Feature {
     init() {
         super.init(id: "clipboard", name: "Clipboard", symbol: "doc.on.clipboard",
                    tint: Color(red: 0.15, green: 0.39, blue: 0.92),
-                   summary: "Clipboard history, ⌘⇧V to cycle, ⌃⌘V to search")
+                   summary: "Everything you’ve copied recently, ready to paste again")
     }
 
     override var closedBehaviour: String { "Card on ⌘⇧V" }

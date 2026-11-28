@@ -31,7 +31,7 @@ final class CalendarFeature: Feature {
         }
         super.init(id: "calendar", name: "Calendar", symbol: "calendar",
                    tint: Color(red: 0.86, green: 0.15, blue: 0.15),
-                   summary: "Month view and your work anniversaries")
+                   summary: "This month at a glance, and how long you’ve been at work")
     }
 
     override var closedBehaviour: String { "Badge on anniversaries" }
