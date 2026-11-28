@@ -11,7 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Every feature is listed here. Adding one = write a Feature subclass and add it to this array.
         let features: [Feature] = [
-            StashFeature(settings: settings),
+            ScreenshotsFeature(settings: settings),
+            ClipboardFeature(),
             TimerFeature(settings: settings),
             ShelfFeature(),
         ]
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for feature in features {
             feature.host = model
             feature.start()
+            feature.enabledDidChange(registry.isEnabled(feature))
         }
 
         notch = NotchController(model: model, settings: settings)

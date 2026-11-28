@@ -8,7 +8,7 @@ enum Snapshot {
     static func run(to dir: URL) {
         NotchModel.rendering = true
         let settings = AppSettings()
-        let stash = StashFeature(settings: settings)
+        let stash = ScreenshotsFeature(settings: settings)
         let timer = TimerFeature(settings: settings)
         let shelf = ShelfFeature()
         let registry = FeatureRegistry(features: [stash, timer, shelf], settings: settings)
@@ -36,7 +36,7 @@ enum Snapshot {
                               right: AnyView(Text("5").font(.system(size: 12, weight: .semibold)))))
         settle()
         save("3-event")
-        model.open(selecting: "stash"); save("4-open-stash")
+        model.open(selecting: "screenshots"); save("4-open-stash")
         model.open(selecting: "timer"); save("5-open-timer")
         model.open(selecting: "shelf"); save("6-open-shelf")
     }

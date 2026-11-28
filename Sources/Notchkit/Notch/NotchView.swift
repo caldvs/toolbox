@@ -65,7 +65,7 @@ struct NotchRootView: View {
             }
             .frame(width: size.width, height: size.height)
             // On a real notch the idle shape is invisible against the hardware; elsewhere hide it.
-            .opacity(look == .idle && !model.hasNotch ? 0 : 1)
+            .opacity((look == .idle && !model.hasNotch) || model.suppressed ? 0 : 1)
 
             Spacer(minLength: 0)
         }

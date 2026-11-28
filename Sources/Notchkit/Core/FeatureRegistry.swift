@@ -38,6 +38,7 @@ final class FeatureRegistry: ObservableObject {
         var disabled = settings.disabledFeatures.filter { $0 != feature.id }
         if !on { disabled.append(feature.id) }
         settings.disabledFeatures = disabled
+        feature.enabledDidChange(on)
     }
 
     func move(from source: IndexSet, to destination: Int) {

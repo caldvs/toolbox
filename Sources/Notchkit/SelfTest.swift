@@ -28,7 +28,7 @@ enum SelfTest {
         // A name clash in the archive must not overwrite anything.
         fm.createFile(atPath: archive.appendingPathComponent("Screenshot old.png").path, contents: Data([1]))
 
-        let moved = StashFeature.moveScreenshots(from: desk, recentTo: stash, olderTo: archive, window: 3600)
+        let moved = ScreenshotsFeature.moveScreenshots(from: desk, recentTo: stash, olderTo: archive, window: 3600)
 
         var ok = true
         func check(_ cond: Bool, _ what: String) {
@@ -40,7 +40,7 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old 2.png").path), "old one goes to the archive, renamed on clash")
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
-        check(StashFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
+        check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
         return ok
     }
 }

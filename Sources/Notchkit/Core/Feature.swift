@@ -41,6 +41,9 @@ class Feature: ObservableObject, Identifiable {
     var acceptsDrops: Bool { false }
 
     func start() {}
+    /// Called once after `start()` and whenever the feature is switched on or off in Settings.
+    /// Features that watch things or own global shortcuts should stop them when off.
+    func enabledDidChange(_ on: Bool) {}
     func content() -> AnyView { AnyView(EmptyView()) }
     /// Its status squeezed into one side of the notch (used when two features are live).
     func compact() -> AnyView { AnyView(EmptyView()) }
@@ -55,7 +58,7 @@ extension Color {
 }
 
 extension Date {
-    var shortAge: String {
+    var ageText: String {
         let s = Int(Date().timeIntervalSince(self))
         if s < 60 { return "Just now" }
         if s < 3600 { return "\(s / 60) min ago" }

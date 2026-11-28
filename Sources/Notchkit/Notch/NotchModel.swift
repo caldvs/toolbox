@@ -16,6 +16,8 @@ final class NotchModel: ObservableObject {
     @Published private(set) var event: NotchEvent?
     @Published var notchSize = CGSize(width: 185, height: 32)
     @Published var hasNotch = true
+    /// Hides the notch shape while another notch card (the clipboard's ⌘⇧V card) is showing.
+    @Published var suppressed = false
 
     let registry: FeatureRegistry
     var onOpenSettings: () -> Void = {}

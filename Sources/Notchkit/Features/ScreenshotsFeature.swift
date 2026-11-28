@@ -8,7 +8,7 @@ import SwiftUI
 /// screenshot when it carries the `kMDItemIsScreenCapture` attribute macOS adds. Screenshots older
 /// than the stash time drop out of the list; ones in our stash folder are then filed into
 /// ~/Pictures/Screenshots. Nothing is ever deleted unless you press delete.
-final class StashFeature: Feature {
+final class ScreenshotsFeature: Feature {
     struct Shot: Identifiable, Equatable {
         let url: URL
         let created: Date
@@ -32,7 +32,7 @@ final class StashFeature: Feature {
     init(settings: AppSettings) {
         self.settings = settings
         pinned = Set(UserDefaults.standard.stringArray(forKey: "stashPinned") ?? [])
-        super.init(id: "stash", name: "Stash", symbol: "camera.viewfinder",
+        super.init(id: "screenshots", name: "Screenshots", symbol: "camera.viewfinder",
                    tint: Color(red: 0.05, green: 0.45, blue: 0.56),
                    summary: "Recent screenshots, kept off your Desktop")
     }
@@ -169,7 +169,7 @@ final class StashFeature: Feature {
         let older = moved.count - recent
         switch moved.count {
         case 0: moveResult = "No screenshots to move."
-        default: moveResult = "Moved \(moved.count): \(recent) into the stash, \(older) to ~/Pictures/Screenshots."
+        default: moveResult = "Moved \(moved.count): \(recent) kept in the notch, \(older) to ~/Pictures/Screenshots."
         }
         refreshDesktopCount()
         scan()
@@ -184,7 +184,7 @@ final class StashFeature: Feature {
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white, lineWidth: 1.5))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Captured").font(.system(size: 13, weight: .semibold))
-                    Text("Added to Stash").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    Text("Kept in the notch").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
             }),
             right: AnyView(CountBadge(count: shots.count))
@@ -290,12 +290,12 @@ private struct CountBadge: View {
             .padding(.horizontal, 7)
             .frame(minWidth: 22, minHeight: 22)
             .background(Capsule().fill(Color.notchAccent))
-            .accessibilityLabel("\(count) screenshots in stash")
+            .accessibilityLabel("\(count) screenshots kept")
     }
 }
 
 private struct StashOpenView: View {
-    @ObservedObject var stash: StashFeature
+    @ObservedObject var stash: ScreenshotsFeature
 
     var body: some View {
         if stash.shots.isEmpty {
@@ -315,7 +315,7 @@ private struct StashOpenView: View {
                 HStack {
                     Text("Drag into any app  ·  Click to copy")
                     Spacer()
-                    Text("\(stash.shots.count) in stash")
+                    Text("\(stash.shots.count) kept")
                 }
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.5))
@@ -325,9 +325,9 @@ private struct StashOpenView: View {
 }
 
 private struct ShotCard: View {
-    let shot: StashFeature.Shot
+    let shot: ScreenshotsFeature.Shot
     let newest: Bool
-    @ObservedObject var stash: StashFeature
+    @ObservedObject var stash: ScreenshotsFeature
 
     private let width: CGFloat = 104
     private let height: CGFloat = 70
@@ -375,7 +375,7 @@ private struct ShotCard: View {
             .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
 
             HStack(spacing: 4) {
-                Text(shot.created.shortAge).foregroundStyle(.white.opacity(0.85))
+                Text(shot.created.ageText).foregroundStyle(.white.opacity(0.85))
                 Spacer(minLength: 0)
                 if pinned { Image(systemName: "pin.fill").foregroundStyle(.white.opacity(0.6)) }
             }
@@ -399,7 +399,7 @@ private struct ShotCard: View {
 }
 
 private struct StashSettingsView: View {
-    @ObservedObject var stash: StashFeature
+    @ObservedObject var stash: ScreenshotsFeature
     @ObservedObject var settings: AppSettings
 
     private var windowText: String {
@@ -417,27 +417,27 @@ private struct StashSettingsView: View {
                     get: { settings.keepDesktopClean },
                     set: { stash.setKeepDesktopClean($0) }
                 ))
-                Text("Saves new screenshots to the stash folder instead of your Desktop. Turning it off puts them back where they were.")
+                Text("Saves new screenshots to the Notchkit folder instead of your Desktop. Turning it off puts them back where they were.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Screenshots already on your Desktop") {
                 LabeledContent("On your Desktop now", value: "\(stash.desktopCount)")
                 Button("Move all screenshots off the Desktop") { stash.moveDesktopScreenshots() }
                     .disabled(stash.desktopCount == 0)
-                Text("Ones from \(windowText) go into the stash; older ones go to ~/Pictures/Screenshots. Other files stay put, and nothing is deleted.")
+                Text("Ones from \(windowText) stay in the notch; older ones go to ~/Pictures/Screenshots. Other files stay put, and nothing is deleted.")
                     .font(.callout).foregroundStyle(.secondary)
                 if let result = stash.moveResult {
                     Text(result).font(.callout)
                 }
             }
             Section {
-                Picker("Keep in stash for", selection: $settings.stashMinutes) {
+                Picker("Keep in the notch for", selection: $settings.stashMinutes) {
                     Text("15 minutes").tag(15)
                     Text("1 hour").tag(60)
                     Text("1 day").tag(1440)
                 }
                 LabeledContent("Then filed into", value: "~/Pictures/Screenshots")
-                Button("Open stash folder") { NSWorkspace.shared.open(StashFeature.stashDir) }
+                Button("Open Notchkit screenshots folder") { NSWorkspace.shared.open(ScreenshotsFeature.stashDir) }
             }
         }
         .formStyle(.grouped)

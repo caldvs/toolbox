@@ -1,6 +1,6 @@
 # Notchkit (working name)
 
-A macOS 14+ menu bar app that turns the notch into a home for small features (Stash, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
+A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
 
 ## Build and run
 
@@ -28,14 +28,22 @@ swift build                          # compile check
 | `Notch/NotchModel.swift` | Looks (idle / wings / event / open), shape sizes, event timing |
 | `Notch/NotchController.swift` | Transparent panel over the notch; polls the mouse every 50 ms for hover, global click monitor for click mode, opens on file drags |
 | `Notch/NotchView.swift` | NotchShape and all notch SwiftUI |
-| `Features/*.swift` | Stash (screenshots), Timer (pomodoro), Shelf (file drop) |
+| `Features/ScreenshotsFeature.swift` | Recent screenshots, Keep Desktop clean, move screenshots off the Desktop |
+| `Features/Clipboard/` | Clipboard history ported from ~/Developer/stash (the standalone Stash app): ClipStore, PasteboardWatcher, Paster, HotKey, QuickPanel (⌃⌘V), CycleHUD (⌘⇧V card) |
+| `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; file drop shelf |
 | `Settings/SettingsWindow.swift` | Settings window: General, Features (reorder/toggle), a page per feature |
 
-Adding a feature: subclass `Feature`, add it to the array in `AppDelegate`.
+Adding a feature: subclass `Feature`, add it to the array in `AppDelegate`. Stop watchers and global shortcuts in `enabledDidChange(false)`.
+
+## Scope the user has chosen
+
+- **To-dos stay in Jot** (~/Developer/jot). Don't add a to-do feature here.
+- Clipboard keeps the exact behaviour of the standalone Stash app (see ~/Developer/stash/CLAUDE.md, "Behaviour the user has chosen"): instant ⌘⇧V card with no animation, no wrap stepping back, ⌃⌘V panel. Its data stays in `~/Library/Application Support/Stash` and its settings were imported once from the `app.stash.mac` defaults. Don't run both apps at once: they fight over ⌘⇧V.
+- Murmur (dictation) may come in later as an off-by-default feature.
 
 Closed-notch rules: one live feature splits across both wings (`splitWing`); two live features get a wing each (`compact`), in Settings order; an event takes the whole pill for its duration.
 
-Stash: a screenshot is any image with the `kMDItemIsScreenCapture` xattr in the macOS screenshot folder, or any image in `~/Library/Application Support/Notchkit/Stash`. "Keep Desktop clean" rewrites `com.apple.screencapture location` (and restores it when turned off). Expired stash files move to `~/Pictures/Screenshots`; nothing is deleted except by the trash button.
+Screenshots: a screenshot is any image with the `kMDItemIsScreenCapture` xattr in the macOS screenshot folder, or any image in `~/Library/Application Support/Notchkit/Stash`. "Keep Desktop clean" rewrites `com.apple.screencapture location` (and restores it when turned off). Expired stash files move to `~/Pictures/Screenshots`; nothing is deleted except by the trash button.
 
 ## Not done yet
 
