@@ -48,7 +48,7 @@ struct NotchRootView: View {
                 switch look {
                 case .open:
                     OpenNotchView(model: model)
-                        .padding(.horizontal, flare + 8)
+                        .padding(.horizontal, NotchModel.sideInset)
                         .transition(.opacity)
                 case .event:
                     if let event = model.event {
@@ -120,7 +120,7 @@ private struct OpenNotchView: View {
         let leftTabs = Array(tabs.prefix(leftCount))
         let rightTabs = Array(tabs.dropFirst(leftCount))
 
-        VStack(spacing: 14) {
+        VStack(spacing: NotchModel.tabGap) {
             HStack(spacing: 0) {
                 // Both groups hug the camera; pin and settings sit at the far right.
                 HStack(spacing: 2) {
@@ -157,7 +157,7 @@ private struct OpenNotchView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .frame(height: current?.contentHeight ?? NotchModel.contentHeight)
         }
-        .padding(.bottom, 18)
+        .padding(.bottom, NotchModel.bottomMargin)
         .modifier(FileDrop(model: model))
     }
 }

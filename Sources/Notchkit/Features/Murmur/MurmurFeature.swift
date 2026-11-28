@@ -63,10 +63,11 @@ private struct MurmurOpenView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 24) {
-            VStack(alignment: .leading, spacing: 10) {
+            // Stats sit right under the status rather than pinned to the bottom edge.
+            VStack(alignment: .leading, spacing: 14) {
                 status
-                Spacer(minLength: 0)
                 stats
+                Spacer(minLength: 0)
             }
             .frame(width: 280, alignment: .leading)
 
@@ -74,8 +75,6 @@ private struct MurmurOpenView: View {
 
             recent
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 4)
     }
 
     /// What's needed before fn works, or the hint to use it.
@@ -153,6 +152,8 @@ private struct MurmurOpenView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 6) {
+                Text("Recent · click to copy")
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.55))
                 ForEach(state.history.prefix(3)) { d in
                     DictationRow(dictation: d)
                 }
@@ -201,7 +202,7 @@ private struct UnplacedRow: View {
             .buttonStyle(.plain)
             .help("Dismiss")
         }
-        .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 6)
+        .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 4)
         .background(RoundedRectangle(cornerRadius: 9).fill(Color.notchAccent.opacity(0.16)))
     }
 }
@@ -223,7 +224,7 @@ private struct DictationRow: View {
                     .font(.system(size: 10.5))
                     .foregroundStyle(flash.on ? Color.notchAccent : Color.primary.opacity(0.5))
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
+            .padding(.horizontal, 10).padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 9).fill(Color.primary.opacity(0.07)))
             .contentShape(Rectangle())

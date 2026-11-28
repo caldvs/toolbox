@@ -45,8 +45,6 @@ final class CalendarFeature: Feature {
     }
 
     override func content() -> AnyView { AnyView(CalendarOpenView(cal: self)) }
-    /// A little taller than the default so two months of 18 pt rows fit.
-    override var contentHeight: CGFloat { 152 }
     override func compact() -> AnyView { AnyView(MilestoneBadge(cal: self, short: true)) }
     override func splitWing() -> (left: AnyView, right: AnyView) {
         (AnyView(Image(systemName: "party.popper.fill").foregroundStyle(.orange)),
@@ -186,7 +184,6 @@ private struct CalendarOpenView: View {
             Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1)
             AnniversaryPanel(cal: cal).frame(width: 150, alignment: .leading)
         }
-        .padding(.horizontal, 2)
     }
 }
 

@@ -142,7 +142,6 @@ private struct TimerOpenView: View {
                 RoundButton(symbol: "arrow.counterclockwise", label: "Reset") { timer.reset() }
             }
         }
-        .padding(.horizontal, 12)
     }
 }
 
