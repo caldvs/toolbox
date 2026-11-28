@@ -126,7 +126,7 @@ private struct OpenNotchView: View {
 
         // Tab names as words, split either side of the camera so the two sides take about the
         // same room; the right side also holds pin and settings (about ten letters' worth).
-        let letters = tabs.map { $0.name.count + 3 }
+        let letters = tabs.map { $0.tabName.count + 3 }
         let leftCount = (0...tabs.count).min { a, b in
             func gap(_ n: Int) -> Int { abs(letters.prefix(n).reduce(0, +) - letters.dropFirst(n).reduce(0, +) - 10) }
             return gap(a) < gap(b)
@@ -201,11 +201,11 @@ private struct TabButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(feature.name)
+            Text(feature.tabName)
                 .font(.system(size: 12.5, weight: selected ? .semibold : .medium))
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 10)
                 .frame(height: 26)
                 .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
                 .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))

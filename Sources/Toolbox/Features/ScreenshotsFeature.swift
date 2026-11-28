@@ -46,6 +46,8 @@ final class ScreenshotsFeature: Feature {
                    summary: "Your latest screenshots, kept handy and off your Desktop")
     }
 
+    override var tabName: String { "Shots" }
+
     override var closedBehaviour: String { "Pops up on capture" }
 
     override func start() {

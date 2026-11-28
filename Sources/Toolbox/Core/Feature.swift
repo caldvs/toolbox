@@ -34,6 +34,8 @@ class Feature: ObservableObject, Identifiable {
         self.summary = summary
     }
 
+    /// The tab's label in the open notch; shorter than `name` where space is tight.
+    var tabName: String { name }
     /// True when the feature has something to show in the closed notch.
     var isLive: Bool { false }
     /// How the feature behaves in the closed notch, in words, for Settings.

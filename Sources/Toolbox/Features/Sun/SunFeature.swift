@@ -121,18 +121,11 @@ struct SkyNow {
     let previous: Event?
     /// The most recent sunset, when the sun is down and it was the evening before (not the small hours).
     let lastSunset: Date?
-    /// The arc, its points tagged with the time the sun is there.
-    let path: [(CGPoint, Date)]
-    let sun: CGPoint
-    let sunriseDot: CGPoint?
-    let sunsetDot: CGPoint?
-    let lightDots: [CGPoint]
-
-    /// The arc's drawing box (points) and where the horizon sits in it.
-    static let size = CGSize(width: 320, height: 150)
-    static let horizonY: CGFloat = 80
-    /// Points per degree below the horizon, down to 18° (full night).
-    static let depth: CGFloat = 44 / 18
+    /// Where the horizon cuts the wave, on the wave's own −1…1 scale: high on short winter days,
+    /// low on long summer ones, past the ends when the sun doesn't rise or doesn't set.
+    let horizonLevel: Double
+    /// Where the sun is along the wave, 0…1 across the 24 hours centred on solar noon.
+    let position: Double
 
     init(now: Date, place: SunPlace) {
         self.now = now
@@ -164,91 +157,17 @@ struct SkyNow {
             lastSunset = nil
         }
 
-        // The arc: the night before rising to sunrise (left), a smooth arc over the day,
-        // then falling through twilight into the night (right). Below the horizon the depth
-        // is the sun's real altitude, so the twilight bands are where the sun really is.
-        let hy = Self.horizonY, k = Self.depth
-        let left = today.noon.addingTimeInterval(-12 * 3600), right = today.noon.addingTimeInterval(12 * 3600)
-        let belowY = { (d: Date) -> CGFloat in hy + CGFloat(min(18, max(0, Solar.horizon - altitude(d)))) * k }
-        func tail(from a: Date, to b: Date, x0: CGFloat, x1: CGFloat) -> [(CGPoint, Date)] {
-            guard b > a else { return [] }
-            return (0...40).map { i in
-                let f = Double(i) / 40
-                let d = a.addingTimeInterval(b.timeIntervalSince(a) * f)
-                return (CGPoint(x: x0 + (x1 - x0) * CGFloat(f), y: belowY(d)), d)
-            }
-        }
-        var path: [(CGPoint, Date)] = []
-        if let rise = today.sunrise, let set = today.sunset, rise < set {
-            let x0: CGFloat = 72, x1: CGFloat = 248
-            path += tail(from: left, to: rise, x0: 6, x1: x0).dropLast()
-            let upper = Self.dayArc(from: CGPoint(x: x0, y: hy), to: CGPoint(x: x1, y: hy), peak: 14)
-            let lengths = Self.cumulative(upper)
-            let total = lengths.last ?? 1
-            for (p, l) in zip(upper, lengths) {
-                path.append((p, rise.addingTimeInterval(set.timeIntervalSince(rise) * Double(l / total))))
-            }
-            path += tail(from: set, to: right, x0: x1, x1: Self.size.width - 6).dropFirst()
-            sunriseDot = CGPoint(x: x0, y: hy)
-            sunsetDot = CGPoint(x: x1, y: hy)
+        // The wave is one cosine over 24 hours with noon at the top. The horizon sits where
+        // the wave is at sunrise and sunset, so the day's share above it is the real day length.
+        if let rise = today.sunrise, let set = today.sunset, set > rise {
+            horizonLevel = cos(Double.pi * set.timeIntervalSince(rise) / 86400)
         } else {
-            // Polar day or night: plain altitude over the 24 hours.
-            let peak = max(1, altitude(today.noon))
-            path = (0...120).map { i in
-                let f = Double(i) / 120
-                let d = left.addingTimeInterval(24 * 3600 * f)
-                let a = altitude(d)
-                let y = a >= Solar.horizon ? hy - CGFloat(a / peak) * 60 : belowY(d)
-                return (CGPoint(x: 6 + (Self.size.width - 12) * CGFloat(f), y: y), d)
-            }
-            sunriseDot = nil
-            sunsetDot = nil
+            horizonLevel = altitude(today.noon) > Solar.horizon ? -1.2 : 1.2
         }
-        self.path = path
-        sun = Self.point(on: path, at: now)
-        lightDots = [today.firstLight, today.lastLight].compactMap { $0 }
-            .filter { $0 > left && $0 < right }.map { Self.point(on: path, at: $0) }
-    }
-
-    /// Where the path is at a time (its ends if the time is outside it).
-    static func point(on path: [(CGPoint, Date)], at date: Date) -> CGPoint {
-        guard let first = path.first, let last = path.last else { return .zero }
-        if date <= first.1 { return first.0 }
-        if date >= last.1 { return last.0 }
-        for i in 1..<path.count where path[i].1 >= date {
-            let (a, ta) = path[i - 1], (b, tb) = path[i]
-            let f = CGFloat(date.timeIntervalSince(ta) / max(1, tb.timeIntervalSince(ta)))
-            return CGPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f)
-        }
-        return last.0
-    }
-
-    /// The day's arc: rises steeply, peaks a little right of centre, falls to the horizon.
-    static func dayArc(from a: CGPoint, to b: CGPoint, peak: CGFloat) -> [CGPoint] {
-        // Shape traced from the reference: x across 0…1, height 0…1.
-        let shape: [(CGFloat, CGFloat)] = [(0, 0), (0.09, 0.25), (0.27, 0.73), (0.5, 1), (0.71, 0.91), (0.875, 0.53), (1, 0)]
-        let h = a.y - peak
-        let pts = shape.map { CGPoint(x: a.x + (b.x - a.x) * $0.0, y: a.y - h * $0.1) }
-        var out: [CGPoint] = [pts[0]]
-        for i in 0..<(pts.count - 1) {  // Catmull-Rom through the points
-            let p0 = pts[max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[min(pts.count - 1, i + 2)]
-            let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6)
-            let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
-            for s in 1...16 {
-                let t = CGFloat(s) / 16, u = 1 - t
-                out.append(CGPoint(x: u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x,
-                                   y: u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y))
-            }
-        }
-        return out
-    }
-
-    static func cumulative(_ pts: [CGPoint]) -> [CGFloat] {
-        var total: CGFloat = 0
-        return pts.enumerated().map { i, p in
-            if i > 0 { total += hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) }
-            return total
-        }
+        var offset = now.timeIntervalSince(today.noon).truncatingRemainder(dividingBy: 86400)
+        if offset > 43200 { offset -= 86400 }
+        if offset < -43200 { offset += 86400 }
+        position = (offset + 43200) / 86400
     }
 
     static func clock(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
@@ -263,8 +182,17 @@ struct SkyNow {
 
 private enum SunColors {
     static let blue = Color(red: 0.23, green: 0.55, blue: 1.0)
-    static let violet = Color(red: 0.55, green: 0.36, blue: 0.96)
     static let amber = Color(red: 0.94, green: 0.62, blue: 0.15)
+    /// The wave above the horizon (day) and below it (night).
+    static func dayLine(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.56, green: 0.66, blue: 0.92) : Color(red: 0.40, green: 0.54, blue: 0.90)
+    }
+    static func nightLine(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.13, green: 0.26, blue: 0.58) : Color(red: 0.16, green: 0.27, blue: 0.55)
+    }
+    static func sun(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.87, green: 0.84, blue: 1.0) : Color(red: 0.66, green: 0.62, blue: 1.0)
+    }
 }
 
 // MARK: - Open tab
@@ -277,154 +205,113 @@ private struct SunOpenView: View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(sky.phase.name) · \(sun.place.name)")
-                    .font(.system(size: 13)).foregroundStyle(.primary.opacity(0.5))
-                    .lineLimit(1)
-                if let next = sky.next {
-                    Text(next.name)
-                        .font(.system(size: 34, weight: .bold)).tracking(-0.5)
-                        .padding(.top, 1)
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(SkyNow.clock(next.date)).font(.system(size: 19, weight: .medium).monospacedDigit())
-                        Text("in \(SkyNow.span(next.date.timeIntervalSince(sky.now)))")
-                            .font(.system(size: 15, weight: .medium)).foregroundStyle(SunColors.blue)
-                    }
-                    .padding(.top, 3)
-                    progressBar(sky).padding(.top, 12)
-                } else {
-                    Text(sky.phase == .day ? "No sunset" : "No sunrise")
-                        .font(.system(size: 34, weight: .bold)).tracking(-0.5)
+                HStack(spacing: 6) {
+                    Image(systemName: icon(sky.next?.name))
+                    Text((sky.next?.name ?? (sky.phase == .day ? "No sunset" : "No sunrise")).uppercased())
+                        .tracking(0.6)
                 }
-                Text(footnote(sky))
-                    .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.5))
-                    .padding(.top, 9)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.primary.opacity(0.55))
+                if let next = sky.next {
+                    Text(SkyNow.clock(next.date))
+                        .font(.system(size: 46, weight: .regular).monospacedDigit())
+                        .padding(.top, 1)
+                    Text("in \(SkyNow.span(next.date.timeIntervalSince(sky.now)))")
+                        .font(.system(size: 15, weight: .medium)).foregroundStyle(SunColors.blue)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(sky.phase.name).foregroundStyle(.primary.opacity(0.7))
+                    if let detail = detail(sky) { Text(detail).foregroundStyle(.primary.opacity(0.5)) }
+                }
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .padding(.top, 10)
             }
-            .frame(width: 236, alignment: .leading)
+            .frame(width: 240, alignment: .leading)
             Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1)
-                .padding(.vertical, 6).padding(.horizontal, 24)
-            SunArcView(sky: sky)
-                .frame(width: SkyNow.size.width, height: SkyNow.size.height)
+                .padding(.vertical, 8).padding(.horizontal, 28)
+            VStack(alignment: .leading, spacing: 8) {
+                SunWave(sky: sky).frame(width: 320, height: 96)
+                HStack {
+                    Text(sky.today.sunrise.map { "Sunrise \(SkyNow.clock($0))" } ?? "No sunrise today")
+                    Spacer()
+                    Text(sun.place.name)
+                    Spacer()
+                    Text(sky.today.sunset.map { "Sunset \(SkyNow.clock($0))" } ?? "No sunset today")
+                }
+                .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.55))
+                .frame(width: 320)
+            }
             Spacer(minLength: 0)
         }
         .onAppear { sun.tabAppeared() }
     }
 
-    private func progressBar(_ sky: SkyNow) -> some View {
-        var f = 0.0
-        if let next = sky.next, let prev = sky.previous {
-            f = sky.now.timeIntervalSince(prev.date) / max(1, next.date.timeIntervalSince(prev.date))
+    private func icon(_ name: String?) -> String {
+        switch name {
+        case "Sunrise"?: return "sunrise"
+        case "Sunset"?: return "sunset"
+        case "First light"?: return "sun.horizon"
+        default: return "moon"
         }
-        return ZStack(alignment: .leading) {
-            Capsule().fill(Color.primary.opacity(0.14))
-            Capsule().fill(LinearGradient(colors: [SunColors.blue, SunColors.violet], startPoint: .leading, endPoint: .trailing))
-                .frame(width: 196 * CGFloat(min(1, max(0.02, f))))
-        }
-        .frame(width: 196, height: 5)
     }
 
-    private func footnote(_ sky: SkyNow) -> String {
-        if let set = sky.lastSunset { return "Sunset was \(SkyNow.span(sky.now.timeIntervalSince(set))) ago" }
-        if sky.phase == .day, let last = sky.today.lastLight, last > sky.now { return "Light until \(SkyNow.clock(last))" }
-        if sky.next?.name == "First light", let rise = sky.today.sunrise, rise > sky.now {
+    /// The most useful thing to add under the sky's phase.
+    private func detail(_ sky: SkyNow) -> String? {
+        if let set = sky.lastSunset {
+            return "Sunset was \(SkyNow.span(sky.now.timeIntervalSince(set))) ago"
+        } else if sky.phase == .day, let last = sky.today.lastLight, last > sky.now {
+            return "Light until \(SkyNow.clock(last))"
+        } else if sky.next?.name == "First light", let rise = sky.today.sunrise, rise > sky.now {
             return "Sunrise at \(SkyNow.clock(rise))"
         }
-        return " "
+        return nil
     }
 }
 
-private struct SunArcView: View {
+/// One smooth wave over the 24 hours around solar noon, cut by the horizon: pale above it
+/// (day), deep blue below it (night), with the sun as a soft dot on the line.
+private struct SunWave: View {
     let sky: SkyNow
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let hy = SkyNow.horizonY, k = SkyNow.depth, w = SkyNow.size.width
-        let up = sky.phase == .day
+        let w: CGFloat = 320, h: CGFloat = 96, line: CGFloat = 4
+        let cy = h / 2, amp = h / 2 - 12
+        let y = { (f: Double) in cy - amp * CGFloat(cos(2 * Double.pi * (f - 0.5))) }
+        let hy = min(h, max(0, cy - amp * CGFloat(sky.horizonLevel)))
+        let wave = Path { p in
+            for i in 0...160 {
+                let f = Double(i) / 160
+                let pt = CGPoint(x: CGFloat(f) * w, y: y(f))
+                if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+        }
+        let style = StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round)
+        let sunAt = CGPoint(x: CGFloat(sky.position) * w, y: y(sky.position))
+        let up = sunAt.y <= hy
+
         ZStack(alignment: .topLeading) {
-            // Twilight bands under the horizon, lightest first, fading out at the sides.
-            VStack(spacing: 0) {
-                ForEach(Array([0.15, 0.09, 0.045].enumerated()), id: \.offset) { _, alpha in
-                    Rectangle().fill(SunColors.blue.opacity(alpha)).frame(height: 6 * k)
+            wave.stroke(SunColors.nightLine(scheme), style: style)
+                .mask(alignment: .top) { Rectangle().padding(.top, hy) }
+            wave.stroke(SunColors.dayLine(scheme), style: style)
+                .mask(alignment: .top) { Rectangle().frame(height: hy) }
+            Rectangle().fill(Color.primary.opacity(0.4)).frame(width: w, height: 1)
+                .offset(y: hy - 0.5)
+            ZStack {
+                if up {
+                    Circle().fill(SunColors.sun(scheme).opacity(0.35)).frame(width: 30, height: 30).blur(radius: 4)
                 }
+                Circle().fill(up ? SunColors.sun(scheme) : SunColors.nightLine(scheme).opacity(1))
+                    .overlay(Circle().stroke(up ? Color.white.opacity(0.9) : SunColors.dayLine(scheme).opacity(0.6),
+                                             lineWidth: 1.5))
+                    .frame(width: 16, height: 16)
             }
-            .frame(width: w)
-            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-                                         .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
-                                 startPoint: .leading, endPoint: .trailing))
-            .offset(y: hy)
-            Path { p in p.move(to: CGPoint(x: 0, y: hy)); p.addLine(to: CGPoint(x: w, y: hy)) }
-                .stroke(Color.primary.opacity(0.18), lineWidth: 1)
-
-            ArcLine(points: sky.path.map(\.0))
-                .stroke(Color.primary.opacity(0.25), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            ArcLine(points: travelled)
-                .stroke(LinearGradient(colors: [Color(red: 0.12, green: 0.43, blue: 1), SunColors.blue],
-                                       startPoint: .leading, endPoint: .trailing),
-                        style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
-
-            ForEach(Array(sky.lightDots.enumerated()), id: \.offset) { _, p in
-                Circle().fill(Color.primary.opacity(0.6)).frame(width: 5, height: 5).position(p)
-            }
-            if let rise = sky.sunriseDot, let set = sky.sunsetDot {
-                Circle().fill(Color.primary).frame(width: 7, height: 7).position(rise)
-                Circle().fill(Color.primary).frame(width: 7, height: 7).position(set)
-                label("Sunrise", sky.today.sunrise, at: rise, leading: true)
-                label("Sunset", sky.today.sunset, at: set, leading: false)
-            }
-
-            sunMark(up: up).position(sky.sun)
+            .position(sunAt)
         }
-        .frame(width: w, height: SkyNow.size.height, alignment: .topLeading)
-    }
-
-    /// The path up to now.
-    private var travelled: [CGPoint] {
-        var pts = sky.path.filter { $0.1 <= sky.now }.map(\.0)
-        if !pts.isEmpty { pts.append(sky.sun) }
-        return pts
-    }
-
-    private func label(_ name: String, _ date: Date?, at p: CGPoint, leading: Bool) -> some View {
-        let isNext = sky.next?.name == name
-        return VStack(alignment: leading ? .leading : .trailing, spacing: 1) {
-            Text(name).font(.system(size: 12, weight: isNext ? .bold : .regular))
-                .foregroundStyle(.primary.opacity(isNext ? 1 : 0.55))
-            Text(date.map(SkyNow.clock) ?? "–").font(.system(size: 12).monospacedDigit())
-                .foregroundStyle(.primary.opacity(isNext ? 0.85 : 0.45))
-        }
-        .fixedSize()
-        .frame(width: 80, alignment: leading ? .leading : .trailing)
-        .position(x: leading ? p.x + 52 : p.x - 52, y: p.y + 22)
-    }
-
-    @ViewBuilder private func sunMark(up: Bool) -> some View {
-        switch sky.phase {
-        case .day:
-            ZStack {
-                Circle().fill(RadialGradient(stops: [
-                    .init(color: .white, location: 0),
-                    .init(color: Color(red: 1, green: 0.95, blue: 0.81).opacity(0.95), location: 0.25),
-                    .init(color: Color(red: 1, green: 0.81, blue: 0.44).opacity(0.45), location: 0.55),
-                    .init(color: Color(red: 1, green: 0.69, blue: 0).opacity(0), location: 1),
-                ], center: .center, startRadius: 0, endRadius: 22)).frame(width: 44, height: 44)
-                Circle().fill(Color(red: 1, green: 0.85, blue: 0.5)).frame(width: 13, height: 13)
-                Circle().fill(Color.white).frame(width: 9, height: 9)
-            }
-        case .civil, .nautical:
-            ZStack {
-                Circle().fill(SunColors.amber.opacity(0.22)).frame(width: 22, height: 22)
-                Circle().fill(Color(red: 1, green: 0.78, blue: 0.5)).frame(width: 10, height: 10)
-            }
-        case .astronomical, .night:
-            Circle().fill(Color.primary.opacity(0.45)).frame(width: 9, height: 9)
-        }
-    }
-}
-
-private struct ArcLine: Shape {
-    let points: [CGPoint]
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        if points.count > 1 { p.addLines(points) }
-        return p
+        .frame(width: w, height: h, alignment: .topLeading)
+        .accessibilityElement()
+        .accessibilityLabel("The sun is \(up ? "above" : "below") the horizon")
     }
 }
 

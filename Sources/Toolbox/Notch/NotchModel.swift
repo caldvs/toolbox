@@ -3,7 +3,7 @@ import SwiftUI
 
 /// State of the notch: closed, showing an event, or open on a tab.
 final class NotchModel: ObservableObject {
-    static let openWidth: CGFloat = 840
+    static let openWidth: CGFloat = 780
     static let contentHeight: CGFloat = 150
     /// Open notch spacing: under the tab row, below the content, and either side of it (from the visible edge, inside the top flare).
     static let tabGap: CGFloat = 16
