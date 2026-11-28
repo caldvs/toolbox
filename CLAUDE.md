@@ -34,7 +34,7 @@ open build/Notchkit.app --args --settings general  # opens Settings on a page (g
 | `Features/Clipboard/` | Clipboard history ported from ~/Developer/stash (the standalone Stash app): ClipStore, PasteboardWatcher, Paster, HotKey, QuickPanel (⌃⌘V), CycleHUD (⌘⇧V card) |
 | `Features/Murmur/` | Hold-fn dictation ported from ~/Developer/murmur (see its CLAUDE.md for how dictation, the near-voice gate and the sounds work). `DictationState` (was AppState), `MurmurStore`, `DictationOverlay` (its own island under the notch; the notch is suppressed meanwhile), `MurmurFeature` (tab + settings). Parakeet via the FluidAudio package (first build downloads it). Dictations with no text field focused (`TextInserter.focus() == .notText`) go to `unplaced` (1–10, default 5) and show in the tab and as a wing count |
 | `Features/Calendar/` | Month view + work anniversaries from a start date (`WorkTenure`: monthly to 11 months, then every 6 months) |
-| `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; shelf of files and links (`ShelfItem`, saved as JSON under `shelfItems2`; drop or Paste) |
+| `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; shelf of files and links (`ShelfItem`, saved as JSON under `shelfItems2`; drop or Paste; no closed-notch wing) |
 | `Core/LinkExtractor.swift` | Finds the real URL behind a titled link (Teams/SharePoint copy "Document" as HTML/RTF). Used by the clipboard (keeps the URL as a `.link` clip with `linkTitle`, plus rich text that pastes the titled link) and the Shelf |
 | `Settings/SettingsWindow.swift` | Settings window: General, Features (reorder/toggle), a page per feature |
 

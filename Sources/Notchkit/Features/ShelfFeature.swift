@@ -34,16 +34,11 @@ final class ShelfFeature: Feature {
                    summary: "Somewhere to park files and links until you need them")
     }
 
-    override var isLive: Bool { !items.isEmpty }
+    // Nothing in the closed notch: what's on the shelf doesn't change by itself, so a standing count is noise.
     override var acceptsDrops: Bool { true }
-    override var closedBehaviour: String { "Shows a count while holding anything" }
+    override var closedBehaviour: String { "Nothing; open the notch to see what's on it" }
 
     override func content() -> AnyView { AnyView(ShelfOpenView(shelf: self)) }
-    override func compact() -> AnyView { AnyView(ShelfCount(shelf: self)) }
-    override func splitWing() -> (left: AnyView, right: AnyView) {
-        (AnyView(Image(systemName: "tray.full").font(.system(size: 13, weight: .semibold))),
-         AnyView(ShelfNumber(shelf: self)))
-    }
 
     /// Files, links, and titled links dragged from Teams, SharePoint or a browser (their real URL is kept).
     override func handleDrop(_ providers: [NSItemProvider]) -> Bool {
@@ -161,24 +156,6 @@ final class ShelfFeature: Feature {
 
     private func save() {
         if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: Self.key) }
-    }
-}
-
-private struct ShelfNumber: View {
-    @ObservedObject var shelf: ShelfFeature
-    var body: some View {
-        Text("\(shelf.items.count)").font(.system(size: 13, weight: .semibold)).monospacedDigit()
-    }
-}
-
-private struct ShelfCount: View {
-    @ObservedObject var shelf: ShelfFeature
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "tray.full").font(.system(size: 12, weight: .semibold))
-            ShelfNumber(shelf: shelf)
-        }
-        .accessibilityLabel("\(shelf.items.count) on the shelf")
     }
 }
 
