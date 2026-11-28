@@ -19,7 +19,7 @@ enum Snapshot {
 
         func save(_ name: String) {
             let view = NotchRootView(model: model)
-                .frame(width: 800, height: 330)
+                .frame(width: 880, height: 330)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88))
                 .overlay(alignment: .top) {
                     // The camera housing, so light renders show what the real screen will.
@@ -53,7 +53,7 @@ enum Snapshot {
         model2.notchSize = model.notchSize
         model2.open(selecting: "calendar")
         func save2(_ name: String) {
-            let renderer = ImageRenderer(content: NotchRootView(model: model2).frame(width: 800, height: 330)
+            let renderer = ImageRenderer(content: NotchRootView(model: model2).frame(width: 880, height: 330)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88))
                 .overlay(alignment: .top) {
                     // The camera housing, so light renders show what the real screen will.
@@ -84,7 +84,7 @@ enum Snapshot {
         murmur.host = model3
         model3.notchSize = model.notchSize
         func save3(_ name: String) {
-            let renderer = ImageRenderer(content: NotchRootView(model: model3).frame(width: 800, height: 330)
+            let renderer = ImageRenderer(content: NotchRootView(model: model3).frame(width: 880, height: 330)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88)))
             renderer.scale = 2
             if let tiff = renderer.nsImage?.tiffRepresentation,
@@ -125,7 +125,11 @@ enum Snapshot {
             ShelfItem(url: fakes[0].0),
             ShelfItem(url: fakes[1].0),
         ])
-        let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf]
+        let sun = SunFeature(persist: false)
+        let london = SunPlace(name: "London", latitude: 51.5074, longitude: -0.1278, precise: true)
+        let today = Calendar.current.startOfDay(for: Date())
+        sun.showForSnapshot(place: london, at: today.addingTimeInterval(13 * 3600 + 40 * 60))
+        let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf, sun]
         let registry4 = FeatureRegistry(features: everything, settings: settings)
         func tile(_ id: String?, light: Bool) -> some View {
             let m = NotchModel(registry: registry4)
@@ -136,7 +140,7 @@ enum Snapshot {
                 Text("\(id.map { i in everything.first { $0.id == i }?.name ?? i } ?? "Closed, timer running") · \(light ? "light" : "dark")")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.6))
                 NotchRootView(model: m)
-                    .frame(width: 800, height: id == nil ? 60 : m.shapeSize.height + 4, alignment: .top)
+                    .frame(width: 880, height: id == nil ? 60 : m.shapeSize.height + 4, alignment: .top)
                     .clipped()
                     .background(light ? Color(red: 0.86, green: 0.89, blue: 0.93) : Color(red: 0.25, green: 0.28, blue: 0.33))
                     .overlay(alignment: .top) {
@@ -156,6 +160,45 @@ enum Snapshot {
         }
         .padding(28)
         .background(Color.white)
+        // The Sun tab through a whole day and night, in London (`sun-sheet.png`).
+        let sunRegistry = FeatureRegistry(features: everything, settings: settings)
+        let moments: [(Int, Int)] = [(1, 30), (6, 50), (7, 25), (10, 0), (13, 40), (15, 40), (16, 15), (16, 55), (17, 35), (21, 0)]
+        let sunSheet = VStack(alignment: .leading, spacing: 18) {
+            ForEach(Array(moments.enumerated()), id: \.offset) { _, hm in
+                let m = NotchModel(registry: sunRegistry)
+                m.notchSize = model.notchSize
+                m.open(selecting: "sun")
+                let at = today.addingTimeInterval(Double(hm.0 * 3600 + hm.1 * 60))
+                let s2 = SunFeature(persist: false)
+                s2.showForSnapshot(place: london, at: at)
+                let reg = FeatureRegistry(features: [stash, clipboard, murmur, cal, timer, shelf, s2], settings: settings)
+                let mm = NotchModel(registry: reg)
+                mm.notchSize = model.notchSize
+                mm.open(selecting: "sun")
+                return VStack(alignment: .leading, spacing: 6) {
+                    Text(String(format: "%02d:%02d", hm.0, hm.1)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.6))
+                    NotchRootView(model: mm)
+                        .frame(width: 880, height: mm.shapeSize.height + 4, alignment: .top)
+                        .clipped()
+                        .background(Color(red: 0.25, green: 0.28, blue: 0.33))
+                        .overlay(alignment: .top) {
+                            UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                                .fill(Color.black).frame(width: 185, height: 32)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+        }
+        .padding(28)
+        .background(Color.white)
+        let sunRenderer = ImageRenderer(content: sunSheet)
+        sunRenderer.scale = 2
+        if let tiff = sunRenderer.nsImage?.tiffRepresentation,
+           let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: dir.appendingPathComponent("sun-sheet.png"))
+        }
+        _ = sunRegistry
+
         let sheetRenderer = ImageRenderer(content: sheet)
         sheetRenderer.scale = 2
         if let tiff = sheetRenderer.nsImage?.tiffRepresentation,

@@ -20,6 +20,10 @@
     <string>14.0</string>
     <key>NSMicrophoneUsageDescription</key>
 	<string>Murmur listens only while you hold the fn key, and transcribes on this Mac.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>The Sun tab uses your location to work out sunrise, sunset and twilight on this Mac.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The Sun tab uses your location to work out sunrise, sunset and twilight on this Mac.</string>
 	<key>LSUIElement</key>
     <true/>
     <key>NSPrincipalClass</key>

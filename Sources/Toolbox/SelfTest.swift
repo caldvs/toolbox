@@ -41,7 +41,7 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
-        return ok && tenure() && copies() && watcher() && murmur()
+        return ok && tenure() && copies() && watcher() && murmur() && sun()
     }
 
     /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).
@@ -182,6 +182,37 @@ enum SelfTest {
               == ["press", "cancel"], "fn + another key cancels, so fn shortcuts still work")
         check(run { $0.flagsChanged(keyCode: 55, flags: .command); $0.flagsChanged(keyCode: 63, flags: [.command, .function])
                     $0.flagsChanged(keyCode: 63, flags: .command) }.isEmpty, "fn with ⌘ held is a shortcut, not dictation")
+        return ok
+    }
+
+    /// Sun times against published values (timeanddate.com) and the zone.tab fallback.
+    private static func sun() -> Bool {
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/London")!
+        func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> Date {
+            cal.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+        }
+        func near(_ a: Date?, _ b: Date) -> Bool { a.map { abs($0.timeIntervalSince(b)) <= 180 } ?? false }
+        let june = Solar.day(containing: at(2026, 6, 21, 12, 0), latitude: 51.5074, longitude: -0.1278, calendar: cal)
+        check(near(june.sunrise, at(2026, 6, 21, 4, 43)) && near(june.sunset, at(2026, 6, 21, 21, 21)),
+              "London midsummer sunrise 04:43, sunset 21:21 (within 3 min)")
+        check(june.lastLight != nil, "and it gets to civil dusk")
+        let dec = Solar.day(containing: at(2026, 12, 21, 12, 0), latitude: 51.5074, longitude: -0.1278, calendar: cal)
+        check(near(dec.sunrise, at(2026, 12, 21, 8, 4)) && near(dec.sunset, at(2026, 12, 21, 15, 54)),
+              "London midwinter sunrise 08:04, sunset 15:54 (within 3 min)")
+        let polar = Solar.day(containing: at(2026, 12, 21, 12, 0), latitude: 69.65, longitude: 18.96, calendar: cal)
+        check(polar.sunrise == nil && polar.sunset == nil, "Tromsø in December has no sunrise")
+        check(SkyPhase(altitude: -3) == .civil && SkyPhase(altitude: -15) == .astronomical && SkyPhase(altitude: -20) == .night,
+              "twilight phases by altitude")
+        let london = SunPlace.fromTimeZone(TimeZone(identifier: "Europe/London")!)
+        check(london.name == "London" && abs(london.latitude - 51.508) < 0.01 && abs(london.longitude + 0.125) < 0.01,
+              "time zone city from zone.tab")
+        check(SunPlace.fromTimeZone(TimeZone(identifier: "America/New_York")!).name == "New York", "underscores become spaces")
         return ok
     }
 }

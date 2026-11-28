@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CalendarFeature(),
             TimerFeature(settings: settings),
             ShelfFeature(),
+            SunFeature(),
         ]
         registry = FeatureRegistry(features: features, settings: settings)
         model = NotchModel(registry: registry)

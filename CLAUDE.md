@@ -1,6 +1,6 @@
 # Toolbox
 
-A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Murmur dictation, Calendar, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
+A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Murmur dictation, Calendar, Timer, Shelf, Sun so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
 
 ## Build and run
 
@@ -9,7 +9,7 @@ swift build                          # compile check
 ./scripts/build-app.sh --run         # → build/Toolbox.app, signed, relaunched
 ./scripts/build-app.sh --install     # also copies to /Applications (needed for Launch at login)
 .build/debug/Toolbox --snapshot DIR # renders each notch look to PNGs offscreen
-.build/debug/Toolbox --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules
+.build/debug/Toolbox --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules, sun times
 .build/debug/Toolbox --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
 open build/Toolbox.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
 open build/Toolbox.app --args --open calendar   # opens the notch pinned on a tab
@@ -38,6 +38,7 @@ Named Notchkit while in development. The bundle id stays `app.notchkit.mac` and 
 | `Features/Murmur/` | Hold-fn dictation ported from ~/Developer/murmur (see its CLAUDE.md for how dictation, the near-voice gate and the sounds work). `DictationState` (was AppState), `MurmurStore`, `DictationOverlay` (its own island under the notch; the notch is suppressed meanwhile), `MurmurFeature` (tab + settings). Parakeet via the FluidAudio package (first build downloads it). Dictations with no text field focused (`TextInserter.focus() == .notText`) go to `unplaced` (1–10, default 5) and show in the tab and as a wing count |
 | `Features/Calendar/` | Month view + work anniversaries from a start date (`WorkTenure`: monthly to 11 months, then every 6 months) |
 | `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; shelf of files and links (`ShelfItem`, saved as JSON under `shelfItems2`; drop or Paste; no closed-notch wing) |
+| `Features/Sun/` | Sunrise, sunset and twilight on an arc (`Solar`: low-precision sun position, crossings at −0.833° and −6°; `SkyNow`: next event, phase, the arc's points tagged with times). Above the horizon the arc is a fixed shape the user chose (from Nusa's prayer arc), timed sunrise→sunset; below it the depth is the sun's real altitude down to −18°, over twilight bands. Place: Location Services (asked the first time the tab opens, last fix saved as `sunLastPlace`), else the time zone's city from `/usr/share/zoneinfo/zone.tab`. Closed-notch wing is opt-in (`sunShowWing`) |
 | `Core/LinkExtractor.swift` | Finds the real URL behind a titled link (Teams/SharePoint copy "Document" as HTML/RTF). Used by the clipboard (keeps the URL as a `.link` clip with `linkTitle`, plus rich text that pastes the titled link) and the Shelf |
 | `Settings/SettingsWindow.swift` | Settings window: General, Features (reorder/toggle), a page per feature |
 
@@ -49,7 +50,7 @@ Adding a feature: subclass `Feature`, add it to the array in `AppDelegate`. Stop
 - Clipboard keeps the exact behaviour of the standalone Stash app (see ~/Developer/stash/CLAUDE.md, "Behaviour the user has chosen"): instant ⌘⇧V card with no animation, no wrap stepping back, ⌃⌘V panel. Its data stays in `~/Library/Application Support/Stash` and its settings were imported once from the `app.stash.mac` defaults. Don't run both apps at once: they fight over ⌘⇧V.
 - Murmur (dictation) is in, on by default, replacing the standalone Murmur app. Its history and dictionary stay in `~/Library/Application Support/Murmur`; its settings were imported once from `dev.callum.murmur`. Don't run both apps: they'd both answer fn. Murmur's design choices (the small waveform island, Tap sound, defaults) carry over.
 
-Open notch: tab names as words, split either side of the camera (first half left), pin and settings far right. Appearance (Settings → General): Dark (default, blends with the camera), Light (white), Frosted (the menu bar's material, `FrostedGlass`, an NSVisualEffectView `.popover` (`FrostedEffectView`) with its 60% white "fill" layer thinned, its grey "tone" layer hidden and the blur saturated, as the stock materials read flat grey; snapshots draw it white since ImageRenderer can't), or Match macOS. Colours use `.primary` and `Color.notchSurface`; text on the accent or on black circles is explicitly white. The idle shape is hidden in Light.
+Open notch (840 pt wide, in an 880 pt panel): tab names as words, split either side of the camera so both sides take about the same room (the right side also holds pin and settings), pin and settings far right. Appearance (Settings → General): Dark (default, blends with the camera), Light (white), Frosted (the menu bar's material, `FrostedGlass`, an NSVisualEffectView `.popover` (`FrostedEffectView`) with its 60% white "fill" layer thinned, its grey "tone" layer hidden and the blur saturated, as the stock materials read flat grey; snapshots draw it white since ImageRenderer can't), or Match macOS. Colours use `.primary` and `Color.notchSurface`; text on the accent or on black circles is explicitly white. The idle shape is hidden in Light.
 
 Closed-notch rules: one live feature splits across both wings (`splitWing`); two live features get a wing each (`compact`), in Settings order; an event takes the whole pill for its duration.
 

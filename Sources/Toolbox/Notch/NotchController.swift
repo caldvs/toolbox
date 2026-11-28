@@ -10,7 +10,7 @@ private final class NotchPanel: NSPanel {
 /// Owns the transparent window that sits over the notch, places it on the right screen,
 /// and opens/closes the notch from the mouse position (hover, click, or a file drag).
 final class NotchController {
-    private static let panelSize = NSSize(width: 800, height: 340)
+    private static let panelSize = NSSize(width: 880, height: 340)
 
     private let panel: NotchPanel
     private let model: NotchModel
