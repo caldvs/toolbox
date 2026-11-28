@@ -237,6 +237,21 @@ final class ScreenshotsFeature: Feature {
         settings.keepDesktopClean = on
     }
 
+    /// macOS's floating preview in the bottom-right after a capture (`com.apple.screencapture show-thumbnail`).
+    /// Missing means on, which is the macOS default.
+    @Published private(set) var showsPreview: Bool = ScreenshotsFeature.systemShowsPreview()
+
+    static func systemShowsPreview() -> Bool {
+        let value = CFPreferencesCopyAppValue("show-thumbnail" as CFString, "com.apple.screencapture" as CFString)
+        return (value as? Bool) ?? (value as? NSNumber)?.boolValue ?? true
+    }
+
+    func setShowsPreview(_ on: Bool) {
+        Self.run("/usr/bin/defaults", ["write", "com.apple.screencapture", "show-thumbnail", "-bool", on ? "true" : "false"])
+        Self.run("/usr/bin/killall", ["SystemUIServer"])
+        showsPreview = on
+    }
+
     private static func writeScreenshotLocation(_ path: String) {
         run("/usr/bin/defaults", ["write", "com.apple.screencapture", "location", path])
         run("/usr/bin/killall", ["SystemUIServer"])
@@ -421,6 +436,12 @@ private struct StashSettingsView: View {
                     set: { stash.setKeepDesktopClean($0) }
                 ))
                 Text("Saves new screenshots to the Notchkit folder instead of your Desktop. Turning it off puts them back where they were.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Toggle("Show the preview after a capture", isOn: Binding(
+                    get: { stash.showsPreview },
+                    set: { stash.setShowsPreview($0) }
+                ))
+                Text("The macOS thumbnail in the bottom-right corner. While it's showing you can click it to mark up or drag it somewhere else; once it slides away the screenshot is saved and appears in the notch.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Screenshots already on your Desktop") {
