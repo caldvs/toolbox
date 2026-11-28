@@ -35,6 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let page = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil
             settingsWindow.show(page: page)
         }
+        // `--open [tab]` opens the notch pinned on a tab (for checking the real look on screen).
+        if let i = CommandLine.arguments.firstIndex(of: "--open") {
+            let tab = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil
+            model.pinned = true
+            model.open(selecting: tab)
+        }
         setUpStatusItem()
     }
 

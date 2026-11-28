@@ -72,6 +72,7 @@ final class NotchController {
     private func applyAppearance() {
         let light = settings.notchIsLight
         model.isLight = light
+        model.isFrosted = settings.appearance == .frosted
         panel.appearance = NSAppearance(named: light ? .aqua : .darkAqua)
     }
 

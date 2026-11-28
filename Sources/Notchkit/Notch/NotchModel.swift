@@ -24,6 +24,8 @@ final class NotchModel: ObservableObject {
     @Published var suppressed = false
     /// Light mode for the notch (Settings → General → Appearance).
     @Published var isLight = false
+    /// Frosted: light, drawn in the menu bar's frosted material instead of white.
+    @Published var isFrosted = false
 
     let registry: FeatureRegistry
     var onOpenSettings: (_ page: String?) -> Void = { _ in }

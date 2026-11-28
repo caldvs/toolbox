@@ -38,12 +38,20 @@ struct NotchRootView: View {
 
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
-                NotchShape(topRadius: flare, bottomRadius: look == .open ? 28 : (look == .event ? 20 : 12))
-                    .fill(Color.notchSurface)
-                    .overlay(NotchShape(topRadius: flare, bottomRadius: look == .open ? 28 : (look == .event ? 20 : 12))
-                        .stroke(Color.black.opacity(model.isLight ? 0.1 : 0), lineWidth: 1))
-                    .shadow(color: .black.opacity(look == .open || look == .event ? 0.35 : (model.isLight ? 0.18 : 0)),
-                            radius: model.isLight && look == .wings ? 6 : 14, y: model.isLight && look == .wings ? 2 : 6)
+                let shape = NotchShape(topRadius: flare, bottomRadius: look == .open ? 28 : (look == .event ? 20 : 12))
+                if model.isFrosted && !NotchModel.rendering {
+                    // Frosted: the menu bar's frosted material, so the notch reads as the menu bar pulled down.
+                    // No outline; a soft shadow lifts it off the page.
+                    shape.fill(Color.black.opacity(0.001))
+                        .shadow(color: .black.opacity(look == .wings ? 0.1 : 0.16), radius: look == .wings ? 4 : 12, y: look == .wings ? 1 : 5)
+                    FrostedGlass().clipShape(shape)
+                } else {
+                    shape
+                        .fill(Color.notchSurface)
+                        .overlay(shape.stroke(Color.black.opacity(model.isLight ? 0.1 : 0), lineWidth: 1))
+                        .shadow(color: .black.opacity(look == .open || look == .event ? 0.35 : (model.isLight ? 0.18 : 0)),
+                                radius: model.isLight && look == .wings ? 6 : 14, y: model.isLight && look == .wings ? 2 : 6)
+                }
 
                 switch look {
                 case .open:
@@ -253,4 +261,19 @@ struct ProgressRing: View {
         }
         .padding(lineWidth / 2)
     }
+}
+
+
+/// The frosted, slightly translucent material macOS uses for the menu bar and menus, blurring the desktop
+/// behind the window. Used for the light notch.
+struct FrostedGlass: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .menu
+        v.blendingMode = .behindWindow
+        v.state = .active
+        v.isEmphasized = false
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
 }

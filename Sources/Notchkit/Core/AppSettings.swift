@@ -12,12 +12,13 @@ enum DisplayMode: String, CaseIterable, Identifiable {
 }
 
 enum NotchAppearance: String, CaseIterable, Identifiable {
-    case dark, light, system
+    case dark, light, frosted, system
     var id: String { rawValue }
     var label: String {
         switch self {
         case .dark: return "Dark"
         case .light: return "Light"
+        case .frosted: return "Frosted"
         case .system: return "Match macOS"
         }
     }
@@ -58,7 +59,7 @@ final class AppSettings: ObservableObject {
     var notchIsLight: Bool {
         switch appearance {
         case .dark: return false
-        case .light: return true
+        case .light, .frosted: return true
         case .system: return UserDefaults.standard.string(forKey: "AppleInterfaceStyle") != "Dark"
         }
     }

@@ -12,6 +12,7 @@ swift build                          # compile check
 .build/debug/Notchkit --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules
 .build/debug/Notchkit --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
 open build/Notchkit.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
+open build/Notchkit.app --args --open calendar   # opens the notch pinned on a tab
 ```
 
 ## Toolchain gotchas (same as ~/Developer/stash)
@@ -46,7 +47,7 @@ Adding a feature: subclass `Feature`, add it to the array in `AppDelegate`. Stop
 - Clipboard keeps the exact behaviour of the standalone Stash app (see ~/Developer/stash/CLAUDE.md, "Behaviour the user has chosen"): instant ⌘⇧V card with no animation, no wrap stepping back, ⌃⌘V panel. Its data stays in `~/Library/Application Support/Stash` and its settings were imported once from the `app.stash.mac` defaults. Don't run both apps at once: they fight over ⌘⇧V.
 - Murmur (dictation) is in, on by default, replacing the standalone Murmur app. Its history and dictionary stay in `~/Library/Application Support/Murmur`; its settings were imported once from `dev.callum.murmur`. Don't run both apps: they'd both answer fn. Murmur's design choices (the small waveform island, Tap sound, defaults) carry over.
 
-Open notch: tab names as words, split either side of the camera (first half left), pin and settings far right. Appearance (Settings → General): Dark (default, blends with the camera), Light, or Match macOS. Colours use `.primary` and `Color.notchSurface`; text on the accent or on black circles is explicitly white. The idle shape is hidden in Light.
+Open notch: tab names as words, split either side of the camera (first half left), pin and settings far right. Appearance (Settings → General): Dark (default, blends with the camera), Light (white), Frosted (the menu bar's material, `FrostedGlass`, an NSVisualEffectView `.menu`; snapshots draw it white since ImageRenderer can't), or Match macOS. Colours use `.primary` and `Color.notchSurface`; text on the accent or on black circles is explicitly white. The idle shape is hidden in Light.
 
 Closed-notch rules: one live feature splits across both wings (`splitWing`); two live features get a wing each (`compact`), in Settings order; an event takes the whole pill for its duration.
 

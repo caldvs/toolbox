@@ -145,7 +145,7 @@ private struct GeneralPage: View {
                         ForEach(NotchAppearance.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    Text("Dark blends with the camera notch. In Light the black notch shows in the middle of the pill.")
+                    Text("Dark blends with the camera notch. Light is white; Frosted is the menu bar's frosted glass. In both the black notch shows in the middle of the pill.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Section {
