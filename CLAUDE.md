@@ -47,7 +47,7 @@ Open notch: tab names as words, split either side of the camera (first half left
 
 Closed-notch rules: one live feature splits across both wings (`splitWing`); two live features get a wing each (`compact`), in Settings order; an event takes the whole pill for its duration.
 
-Screenshots: a screenshot is any image with the `kMDItemIsScreenCapture` xattr in the macOS screenshot folder, or any image in `~/Library/Application Support/Notchkit/Stash`. "Keep Desktop clean" rewrites `com.apple.screencapture location` (and restores it when turned off). New captures are spotted by folder watchers (`FolderWatcher`, kqueue); expired stash files move to `~/Pictures/Screenshots` on a 5-minute check (`expiryCheckInterval`); nothing is deleted except by the trash button.
+Screenshots: a screenshot is any image with the `kMDItemIsScreenCapture` xattr in the macOS screenshot folder, or any image in `~/Library/Application Support/Notchkit/Stash`. "Keep Desktop clean" points `com.apple.screencapture location` at ~/Pictures/Screenshots (not the stash: with the capture preview on, macOS saves through a sandboxed helper that can't write in ~/Library and falls back to the Desktop) (and restores it when turned off). New captures are spotted by folder watchers (`FolderWatcher`, kqueue); expired stash files move to `~/Pictures/Screenshots` on a 5-minute check (`expiryCheckInterval`); nothing is deleted except by the trash button.
 
 ## Not done yet
 

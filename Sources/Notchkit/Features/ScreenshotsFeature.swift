@@ -33,6 +33,10 @@ final class ScreenshotsFeature: Feature {
         .appendingPathComponent("Notchkit/Stash", isDirectory: true)
     static let archiveDir: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Pictures/Screenshots", isDirectory: true)
+    /// Where "Keep Desktop clean" points macOS. Not the stash: with the bottom-right preview on, macOS
+    /// saves through a sandboxed helper that can't write inside ~/Library and falls back to the Desktop.
+    /// Recent screenshots here still show in the notch; older ones simply stay put.
+    static var saveDir: URL { archiveDir }
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -46,6 +50,12 @@ final class ScreenshotsFeature: Feature {
 
     override func start() {
         try? FileManager.default.createDirectory(at: Self.stashDir, withIntermediateDirectories: true)
+        // Earlier builds pointed macOS at the stash folder, which breaks once the capture preview is on.
+        if settings.keepDesktopClean,
+           Self.systemLocation().standardizedFileURL.path == Self.stashDir.standardizedFileURL.path {
+            try? FileManager.default.createDirectory(at: Self.saveDir, withIntermediateDirectories: true)
+            Self.writeScreenshotLocation(Self.saveDir.path)
+        }
         scan()
         let t = Timer(timeInterval: Self.expiryCheckInterval, repeats: true) { [weak self] _ in self?.scan() }
         RunLoop.main.add(t, forMode: .common)
@@ -249,10 +259,12 @@ final class ScreenshotsFeature: Feature {
         let defaults = UserDefaults.standard
         if on {
             let current = Self.systemLocation().standardizedFileURL
-            if current.path != Self.stashDir.standardizedFileURL.path {
+            let ours = [Self.stashDir, Self.saveDir].map { $0.standardizedFileURL.path }
+            if !ours.contains(current.path) {
                 defaults.set(current.path, forKey: "previousScreenshotLocation")
             }
-            Self.writeScreenshotLocation(Self.stashDir.path)
+            try? FileManager.default.createDirectory(at: Self.saveDir, withIntermediateDirectories: true)
+            Self.writeScreenshotLocation(Self.saveDir.path)
         } else {
             let previous = defaults.string(forKey: "previousScreenshotLocation")
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop").path
@@ -459,7 +471,7 @@ private struct StashSettingsView: View {
                     get: { settings.keepDesktopClean },
                     set: { stash.setKeepDesktopClean($0) }
                 ))
-                Text("Saves new screenshots to the Notchkit folder instead of your Desktop. Turning it off puts them back where they were.")
+                Text("Saves new screenshots to ~/Pictures/Screenshots instead of your Desktop. The last hour's show in the notch. Turning it off puts them back where they were.")
                     .font(.callout).foregroundStyle(.secondary)
                 Toggle("Show the preview after a capture", isOn: Binding(
                     get: { stash.showsPreview },
