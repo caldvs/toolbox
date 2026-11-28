@@ -269,7 +269,7 @@ struct ProgressRing: View {
 struct FrostedGlass: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let v = NSVisualEffectView()
-        v.material = .menu
+        v.material = .popover  // lets the wallpaper's colour through; .menu comes out flat grey
         v.blendingMode = .behindWindow
         v.state = .active
         v.isEmphasized = false
