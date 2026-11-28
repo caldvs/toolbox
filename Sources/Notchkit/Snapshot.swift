@@ -19,7 +19,7 @@ enum Snapshot {
 
         func save(_ name: String) {
             let view = NotchRootView(model: model)
-                .frame(width: 800, height: 260)
+                .frame(width: 800, height: 330)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88))
                 .overlay(alignment: .top) {
                     // The camera housing, so light renders show what the real screen will.
@@ -53,7 +53,7 @@ enum Snapshot {
         model2.notchSize = model.notchSize
         model2.open(selecting: "calendar")
         func save2(_ name: String) {
-            let renderer = ImageRenderer(content: NotchRootView(model: model2).frame(width: 800, height: 260)
+            let renderer = ImageRenderer(content: NotchRootView(model: model2).frame(width: 800, height: 330)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88))
                 .overlay(alignment: .top) {
                     // The camera housing, so light renders show what the real screen will.
@@ -84,7 +84,7 @@ enum Snapshot {
         murmur.host = model3
         model3.notchSize = model.notchSize
         func save3(_ name: String) {
-            let renderer = ImageRenderer(content: NotchRootView(model: model3).frame(width: 800, height: 260)
+            let renderer = ImageRenderer(content: NotchRootView(model: model3).frame(width: 800, height: 330)
                 .background(Color(red: 0.8, green: 0.84, blue: 0.88)))
             renderer.scale = 2
             if let tiff = renderer.nsImage?.tiffRepresentation,
@@ -114,7 +114,7 @@ enum Snapshot {
                 Text("\(id.map { i in everything.first { $0.id == i }?.name ?? i } ?? "Closed, timer running") · \(light ? "light" : "dark")")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.6))
                 NotchRootView(model: m)
-                    .frame(width: 800, height: id == nil ? 60 : 200, alignment: .top)
+                    .frame(width: 800, height: id == nil ? 60 : m.shapeSize.height + 4, alignment: .top)
                     .clipped()
                     .background(light ? Color(red: 0.86, green: 0.89, blue: 0.93) : Color(red: 0.25, green: 0.28, blue: 0.33))
                     .overlay(alignment: .top) {

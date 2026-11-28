@@ -79,6 +79,8 @@ final class ClipboardFeature: Feature {
     }
 
     override func content() -> AnyView { AnyView(ClipboardOpenView(clipboard: self)) }
+    /// Taller than other tabs: 20 recent clips, two columns of ten one-line rows.
+    override var contentHeight: CGFloat { 240 }
     override func settingsView() -> AnyView? { AnyView(ClipboardSettingsView(clipboard: self, settings: clipSettings)) }
 
     // MARK: Actions used by the notch tab
@@ -197,9 +199,12 @@ final class ClipboardFeature: Feature {
 
 private struct ClipboardOpenView: View {
     @ObservedObject var clipboard: ClipboardFeature
+    static let shown = 20
+    static let rowHeight: CGFloat = 21
 
     var body: some View {
-        let clips = Array(clipboard.store.clips.prefix(4))
+        let all = clipboard.store.clips
+        let clips = Array(all.prefix(Self.shown))
         if clips.isEmpty {
             VStack(spacing: 6) {
                 Image(systemName: "doc.on.clipboard").font(.system(size: 22)).foregroundStyle(.primary.opacity(0.5))
@@ -207,13 +212,18 @@ private struct ClipboardOpenView: View {
                 Text("Copy something and it’ll show up here").font(.system(size: 11)).foregroundStyle(.primary.opacity(0.55))
             }
         } else {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(clips) { clip in ClipCard(clip: clip, clipboard: clipboard) }
+            // Newest first, down the left column then the right; few clips split evenly.
+            let perColumn = min(Self.shown / 2, (clips.count + 1) / 2)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 14) {
+                    column(Array(clips.prefix(perColumn)))
+                    column(Array(clips.dropFirst(perColumn)))
                 }
+                Spacer(minLength: 6)
                 HStack {
-                    Text("Click to paste  ·  Hold ⌘⇧ and tap V to cycle")
+                    Text("Click to paste  ·  Hover for the whole clip  ·  Hold ⌘⇧ and tap V to cycle")
                     Spacer()
+                    Text("\(clips.count) of \(all.count)  ·")
                     Button("Search all  ⌃⌘V") { clipboard.togglePanel() }
                         .buttonStyle(.plain)
                         .foregroundStyle(.primary.opacity(0.8))
@@ -223,77 +233,96 @@ private struct ClipboardOpenView: View {
             }
         }
     }
+
+    private func column(_ clips: [Clip]) -> some View {
+        VStack(spacing: 1) {
+            ForEach(clips) { clip in ClipRow(clip: clip, clipboard: clipboard).frame(height: Self.rowHeight) }
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+    }
 }
 
-private struct ClipCard: View {
+/// One clip on one line: a type icon (or the picture / colour itself), the first line, and where and when it was copied.
+/// Hover shows pin and delete in place of the source; the tooltip holds the whole clip.
+private struct ClipRow: View {
     let clip: Clip
     @ObservedObject var clipboard: ClipboardFeature
 
     var body: some View {
         let hovering = clipboard.hovered == clip.id
-        VStack(alignment: .leading, spacing: 6) {
-            ZStack(alignment: .topTrailing) {
-                preview
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(10)
-                    .frame(height: 84)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(hovering ? 0.14 : 0.08)))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                if hovering {
-                    HStack(spacing: 4) {
-                        action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Unpin" : "Pin") {
-                            clipboard.store.togglePin(clip.id)
-                        }
-                        action("trash", "Delete") { clipboard.store.delete(clip.id) }
-                    }
-                    .padding(6)
+        HStack(spacing: 8) {
+            leading.frame(width: 16, height: 16)
+            Text(clip.title.isEmpty ? clip.kind.label : clip.title)
+                .font(clip.kind == .code || clip.kind == .color ? .system(size: 11, design: .monospaced) : .system(size: 12))
+                .foregroundStyle(clip.kind == .link ? AnyShapeStyle(Color.notchAccent) : AnyShapeStyle(.primary.opacity(0.9)))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if hovering {
+                HStack(spacing: 3) {
+                    action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Unpin" : "Pin") { clipboard.store.togglePin(clip.id) }
+                    action("trash", "Delete") { clipboard.store.delete(clip.id) }
                 }
+            } else {
+                HStack(spacing: 3) {
+                    if clip.pinned { Image(systemName: "pin.fill").font(.system(size: 8)) }
+                    Text("\(clip.sourceApp ?? "Unknown app") · \(clip.copiedAt.shortAge)")
+                }
+                .font(.system(size: 10.5))
+                .foregroundStyle(.primary.opacity(0.5))
+                .lineLimit(1)
+                .fixedSize()
             }
-            .contentShape(Rectangle())
-            .onHover { inside in
-                if inside { clipboard.hovered = clip.id } else if clipboard.hovered == clip.id { clipboard.hovered = nil }
-            }
-            .onTapGesture { clipboard.paste(clip) }
-            .help("Paste into the front app")
-
-            HStack(spacing: 4) {
-                if clip.pinned { Image(systemName: "pin.fill") }
-                Text("\(clip.sourceApp ?? "Unknown app") · \(clip.copiedAt.shortAge)").lineLimit(1)
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(.primary.opacity(0.6))
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 7)
+        .frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(hovering ? 0.08 : 0)))
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { clipboard.hovered = clip.id } else if clipboard.hovered == clip.id { clipboard.hovered = nil }
+        }
+        .onTapGesture { clipboard.paste(clip) }
+        .help(clip.kind == .image ? "\(clip.title) · click to paste" : String(clip.text.prefix(400)))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { clipboard.paste(clip) }
     }
 
-    @ViewBuilder private var preview: some View {
+    @ViewBuilder private var leading: some View {
         switch clip.kind {
         case .image:
-            if let image = clipboard.store.image(for: clip) {
-                Image(nsImage: image).resizable().scaledToFit()
+            if let image = clipboard.store.thumbnail(for: clip) {
+                Image(nsImage: image).resizable().scaledToFill()
+                    .frame(width: 16, height: 16)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                glyph
             }
         case .color:
-            HStack(spacing: 8) {
-                if let swatch = Color(cssHex: clip.text) {
-                    RoundedRectangle(cornerRadius: 5).fill(swatch).frame(width: 26, height: 26)
-                }
-                Text(clip.text).font(.system(size: 12, design: .monospaced))
+            if let swatch = Color(cssHex: clip.text) {
+                RoundedRectangle(cornerRadius: 4).fill(swatch)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
+            } else {
+                glyph
             }
         default:
-            Text(clip.text)
-                .font(clip.kind == .code ? .system(size: 11, design: .monospaced) : .system(size: 12))
-                .lineLimit(4)
-                .foregroundStyle(.primary.opacity(0.9))
+            glyph
         }
+    }
+
+    private var glyph: some View {
+        Image(systemName: clip.kind.symbol)
+            .font(.system(size: 8.5, weight: .semibold))
+            .foregroundStyle(.primary.opacity(0.55))
+            .frame(width: 16, height: 16)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.07)))
     }
 
     private func action(_ symbol: String, _ label: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .frame(width: 24, height: 24)
+                .font(.system(size: 9, weight: .semibold))
+                .frame(width: 18, height: 18)
                 .foregroundStyle(Color.white)
                 .background(Circle().fill(Color.black.opacity(0.75)))
                 .contentShape(Circle())

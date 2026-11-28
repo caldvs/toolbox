@@ -13,7 +13,7 @@ struct NotchEvent: Identifiable {
 /// and add an instance to the list in AppDelegate.
 ///
 /// - Tab: `name`, `symbol` (an SF Symbol) and `tint`.
-/// - Open view: `content()`, shown inside the open notch at a fixed height.
+/// - Open view: `content()`, shown inside the open notch, `contentHeight` points tall.
 /// - Live wing (optional): return true from `isLive`, then `compact()` and `splitWing()`.
 /// - Event (optional): call `host?.post(...)`.
 /// - Drops (optional): `acceptsDrops` + `handleDrop`.
@@ -39,6 +39,8 @@ class Feature: ObservableObject, Identifiable {
     /// How the feature behaves in the closed notch, in words, for Settings.
     var closedBehaviour: String { "Hidden when closed" }
     var acceptsDrops: Bool { false }
+    /// Height of the open view. Most tabs use the shared default; a tab that lists more can ask for more.
+    var contentHeight: CGFloat { NotchModel.contentHeight }
 
     func start() {}
     /// Called once after `start()` and whenever the feature is switched on or off in Settings.

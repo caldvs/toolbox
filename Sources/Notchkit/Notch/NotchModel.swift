@@ -57,7 +57,7 @@ final class NotchModel: ObservableObject {
         switch look {
         case .open:
             return CGSize(width: Self.openWidth,
-                          height: n.height + 14 + Self.contentHeight + 18)
+                          height: n.height + 14 + (currentTab?.contentHeight ?? Self.contentHeight) + 18)
         case .event: return CGSize(width: n.width + Self.eventWingWidth * 2, height: n.height + 12)
         case .wings: return CGSize(width: n.width + Self.wingWidth * 2, height: n.height)
         case .idle: return n

@@ -43,6 +43,16 @@ final class ClipStore: ObservableObject {
         return NSImage(contentsOf: imageURL(clip))
     }
 
+    private let thumbnails = NSCache<NSUUID, NSImage>()
+
+    /// The image, loaded once and kept in memory, for small previews in lists.
+    func thumbnail(for clip: Clip) -> NSImage? {
+        if let cached = thumbnails.object(forKey: clip.id as NSUUID) { return cached }
+        guard let image = image(for: clip) else { return nil }
+        thumbnails.setObject(image, forKey: clip.id as NSUUID)
+        return image
+    }
+
     private func removeFiles(for clip: Clip) {
         try? FileManager.default.removeItem(at: imageURL(clip))
         try? FileManager.default.removeItem(at: richURL(clip))

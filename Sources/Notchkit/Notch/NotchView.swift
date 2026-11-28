@@ -155,7 +155,7 @@ private struct OpenNotchView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .frame(height: NotchModel.contentHeight)
+            .frame(height: current?.contentHeight ?? NotchModel.contentHeight)
         }
         .padding(.bottom, 18)
         .modifier(FileDrop(model: model))
