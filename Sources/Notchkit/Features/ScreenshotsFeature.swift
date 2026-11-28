@@ -115,7 +115,24 @@ final class ScreenshotsFeature: Feature {
         var dirs = [Self.stashDir.standardizedFileURL]
         let system = Self.systemLocation().standardizedFileURL
         if system.path != stashPath { dirs.append(system) }
+        // macOS sometimes saves to the Desktop anyway (its capture helper falls back there), so
+        // always watch it: new screenshots there are moved into the stash with Keep Desktop clean
+        // on, or shown where they are with it off.
+        let desktop = Self.desktopDir.standardizedFileURL
+        if !dirs.contains(where: { $0.path == desktop.path }) { dirs.append(desktop) }
         watchFolders(dirs)
+
+        if settings.keepDesktopClean {
+            let recentOnDesktop = Self.screenshots(in: desktop).filter { now.timeIntervalSince($0.created) < window }
+            for shot in recentOnDesktop {
+                let target = Self.uniqueDestination(for: shot.url, in: Self.stashDir)
+                if (try? fm.moveItem(at: shot.url, to: target)) != nil, pinned.contains(shot.url.path) {
+                    pinned.remove(shot.url.path)
+                    pinned.insert(target.path)
+                }
+            }
+            if !recentOnDesktop.isEmpty { refreshDesktopCount() }
+        }
 
         var found: [Shot] = []
         for dir in dirs {
