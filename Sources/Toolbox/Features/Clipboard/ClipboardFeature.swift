@@ -59,11 +59,11 @@ final class ClipboardFeature: Feature {
         mainHotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in
             self?.mainHotKeyPressed()
         }
-        if mainHotKey == nil { NSLog("Notchkit: could not register ⌘⇧V; another app may already use it.") }
+        if mainHotKey == nil { NSLog("Toolbox: could not register ⌘⇧V; another app may already use it.") }
         panelHotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | controlKey) { [weak self] in
             self?.togglePanel()
         }
-        if panelHotKey == nil { NSLog("Notchkit: could not register ⌃⌘V; another app may already use it.") }
+        if panelHotKey == nil { NSLog("Toolbox: could not register ⌃⌘V; another app may already use it.") }
         store.prune()
         let t = Timer(timeInterval: 3600, repeats: true) { [weak self] _ in self?.store.prune() }
         RunLoop.main.add(t, forMode: .common)

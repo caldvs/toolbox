@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Notchkit",
+    name: "Toolbox",
     platforms: [.macOS(.v14)],
     dependencies: [
         // On-device speech recognition (Parakeet) for the Murmur feature.
@@ -10,9 +10,9 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "Notchkit",
+            name: "Toolbox",
             dependencies: [.product(name: "FluidAudio", package: "FluidAudio")],
-            path: "Sources/Notchkit",
+            path: "Sources/Toolbox",
             swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]

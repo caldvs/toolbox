@@ -1,10 +1,10 @@
 import AppKit
 
-/// `Notchkit --selftest` checks file-moving logic in throwaway temp folders (never your real ones).
+/// `Toolbox --selftest` checks file-moving logic in throwaway temp folders (never your real ones).
 enum SelfTest {
     static func run() -> Bool {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("notchkit-selftest-\(UUID().uuidString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("toolbox-selftest-\(UUID().uuidString)")
         let desk = root.appendingPathComponent("Desktop")
         let stash = root.appendingPathComponent("Stash")
         let archive = root.appendingPathComponent("Archive")
@@ -46,7 +46,7 @@ enum SelfTest {
 
     /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).
     private static func watcher() -> Bool {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notchkit-watch-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("toolbox-watch-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         var fired = 0
@@ -78,7 +78,7 @@ enum SelfTest {
         check(kind([.fileURL, .string, .tiff], "photo.jpg") == .text, "file copied in Finder → its name, as before")
 
         // A real image written the way a browser does, read back through NSImage.
-        let pb = NSPasteboard(name: NSPasteboard.Name("notchkit-selftest"))
+        let pb = NSPasteboard(name: NSPasteboard.Name("toolbox-selftest"))
         pb.clearContents()
         let image = NSImage(size: NSSize(width: 8, height: 6), flipped: false) { r in
             NSColor.systemOrange.setFill(); r.fill(); return true

@@ -6,7 +6,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.argum
     exit(0)
 }
 
-// `Notchkit --transcribe file.wav [v2|v3]` checks Murmur's speech recognition without the UI.
+// `Toolbox --transcribe file.wav [v2|v3]` checks Murmur's speech recognition without the UI.
 if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--transcribe" {
     let url = URL(fileURLWithPath: CommandLine.arguments[2])
     let model = SpeechModel(rawValue: CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "v2") ?? .parakeetV2

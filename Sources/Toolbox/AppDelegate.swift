@@ -21,7 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registry = FeatureRegistry(features: features, settings: settings)
         model = NotchModel(registry: registry)
         settingsWindow = SettingsWindowController(settings: settings, registry: registry)
-        model.onOpenSettings = { [weak self] page in self?.settingsWindow.show(page: page) }
+        model.onOpenSettings = { [weak self] page in
+            // Close the notch (even when pinned) so it isn't left covering the Settings window.
+            self?.model.close()
+            self?.settingsWindow.show(page: page)
+        }
 
         for feature in features {
             feature.host = model
@@ -46,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Notchkit")
+        let image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Toolbox")
         image?.isTemplate = true
         statusItem.button?.image = image
 
@@ -55,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsItem.target = self
         menu.addItem(settingsItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Notchkit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Toolbox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
     }
 

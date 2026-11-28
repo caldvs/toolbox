@@ -1,4 +1,4 @@
-# Notchkit (working name)
+# Toolbox
 
 A macOS 14+ menu bar app that turns the notch into a home for small features (Screenshots, Clipboard, Murmur dictation, Calendar, Timer, Shelf so far). SwiftPM package, AppKit + SwiftUI, no Xcode project. Design canvas: https://claude.ai/artifact/TqNL7sjnom96a1vyrpjKuP (page "App skeleton").
 
@@ -6,14 +6,16 @@ A macOS 14+ menu bar app that turns the notch into a home for small features (Sc
 
 ```bash
 swift build                          # compile check
-./scripts/build-app.sh --run         # → build/Notchkit.app, signed, relaunched
+./scripts/build-app.sh --run         # → build/Toolbox.app, signed, relaunched
 ./scripts/build-app.sh --install     # also copies to /Applications (needed for Launch at login)
-.build/debug/Notchkit --snapshot DIR # renders each notch look to PNGs offscreen
-.build/debug/Notchkit --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules
-.build/debug/Notchkit --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
-open build/Notchkit.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
-open build/Notchkit.app --args --open calendar   # opens the notch pinned on a tab
+.build/debug/Toolbox --snapshot DIR # renders each notch look to PNGs offscreen
+.build/debug/Toolbox --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules
+.build/debug/Toolbox --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
+open build/Toolbox.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
+open build/Toolbox.app --args --open calendar   # opens the notch pinned on a tab
 ```
+
+Named Notchkit while in development. The bundle id stays `app.notchkit.mac` and screenshots stay in `~/Library/Application Support/Notchkit/Stash`, so settings, data and the Accessibility/Microphone permissions carried over the rename. Don't change them without migrating.
 
 ## Toolchain gotchas (same as ~/Developer/stash)
 
@@ -21,7 +23,7 @@ open build/Notchkit.app --args --open calendar   # opens the notch pinned on a t
 - `swift-tools-version:5.9` keeps Swift 5 mode. `ImageRenderer` code needs `@MainActor`.
 - `ImageRenderer` can't draw `.onDrop` targets (yellow placeholder), hence `NotchModel.rendering`.
 
-## Architecture (`Sources/Notchkit/`)
+## Architecture (`Sources/Toolbox/`)
 
 | Path | Role |
 | --- | --- |

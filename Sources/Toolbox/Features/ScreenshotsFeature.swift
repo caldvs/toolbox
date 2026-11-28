@@ -30,7 +30,7 @@ final class ScreenshotsFeature: Feature {
     private let launched = Date()
 
     static let stashDir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Notchkit/Stash", isDirectory: true)
+        .appendingPathComponent("Notchkit/Stash", isDirectory: true)  // kept from the working name so existing screenshots stay
     static let archiveDir: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Pictures/Screenshots", isDirectory: true)
     /// Where "Keep Desktop clean" points macOS. Not the stash: with the bottom-right preview on, macOS
@@ -521,7 +521,7 @@ private struct StashSettingsView: View {
                     Text("1 day").tag(1440)
                 }
                 LabeledContent("Then filed into", value: "~/Pictures/Screenshots")
-                Button("Open Notchkit screenshots folder") { NSWorkspace.shared.open(ScreenshotsFeature.stashDir) }
+                Button("Open Toolbox screenshots folder") { NSWorkspace.shared.open(ScreenshotsFeature.stashDir) }
             }
         }
         .formStyle(.grouped)

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// `Notchkit --snapshot <dir>` renders each notch look to PNGs offscreen, for checking layout
+/// `Toolbox --snapshot <dir>` renders each notch look to PNGs offscreen, for checking layout
 /// without screenshots of the real screen. It doesn't start any feature's watching.
 @MainActor
 enum Snapshot {
@@ -104,7 +104,7 @@ enum Snapshot {
         let clipboard = ClipboardFeature()
         murmur.state.unplaced = []
         // A few made-up screenshots so the tab is drawn with items, not only empty.
-        let fakeDir = FileManager.default.temporaryDirectory.appendingPathComponent("notchkit-snapshot-shots")
+        let fakeDir = FileManager.default.temporaryDirectory.appendingPathComponent("toolbox-snapshot-shots")
         try? FileManager.default.createDirectory(at: fakeDir, withIntermediateDirectories: true)
         let colours: [NSColor] = [.systemBlue, .systemTeal, .systemOrange, .systemGreen]
         let fakes: [(URL, Date)] = colours.enumerated().map { i, c in

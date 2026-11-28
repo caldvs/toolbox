@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Notchkit.app into ./build and signs it.
+# Builds Toolbox.app into ./build and signs it.
 #   --install   also copies it to /Applications and relaunches it there
 #   --run       relaunch the build/ copy after building
 # Signs with your Apple Development identity when one exists, so macOS keeps
@@ -9,10 +9,10 @@ cd "$(dirname "$0")/.."
 
 swift build -c release
 
-APP=build/Notchkit.app
+APP=build/Toolbox.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/Notchkit "$APP/Contents/MacOS/Notchkit"
+cp .build/release/Toolbox "$APP/Contents/MacOS/Toolbox"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/{print $2; exit}')
@@ -21,14 +21,14 @@ echo "Built $APP (signed with ${IDENTITY:-ad-hoc identity})"
 
 case "${1:-}" in
   --install)
-    pkill -x Notchkit || true
-    rm -rf /Applications/Notchkit.app
-    cp -R "$APP" /Applications/Notchkit.app
-    open /Applications/Notchkit.app
-    echo "Installed and launched /Applications/Notchkit.app"
+    pkill -x Toolbox || true
+    rm -rf /Applications/Toolbox.app
+    cp -R "$APP" /Applications/Toolbox.app
+    open /Applications/Toolbox.app
+    echo "Installed and launched /Applications/Toolbox.app"
     ;;
   --run)
-    pkill -x Notchkit || true
+    pkill -x Toolbox || true
     open "$APP"
     echo "Launched $APP"
     ;;

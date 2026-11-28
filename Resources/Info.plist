@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Notchkit</string>
+    <string>Toolbox</string>
     <key>CFBundleDisplayName</key>
-    <string>Notchkit</string>
+    <string>Toolbox</string>
     <key>CFBundleIdentifier</key>
     <string>app.notchkit.mac</string>
     <key>CFBundleExecutable</key>
-    <string>Notchkit</string>
+    <string>Toolbox</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
