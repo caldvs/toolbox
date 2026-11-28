@@ -264,16 +264,45 @@ struct ProgressRing: View {
 }
 
 
-/// The frosted, slightly translucent material macOS uses for the menu bar and menus, blurring the desktop
-/// behind the window. Used for the light notch.
+/// Frosted glass like the menu bar: the desktop behind the window, blurred, with its colour coming through.
+/// The stock light materials lay 60% white and a grey tone over the blur, which reads as flat grey, so the
+/// view thins the white, drops the grey and saturates the blur (re-applied whenever AppKit rebuilds them).
 struct FrostedGlass: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = .popover  // lets the wallpaper's colour through; .menu comes out flat grey
+        let v = FrostedEffectView()
+        v.material = .popover
         v.blendingMode = .behindWindow
         v.state = .active
-        v.isEmphasized = false
         return v
     }
-    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
+    func updateNSView(_ v: NSVisualEffectView, context: Context) { (v as? FrostedEffectView)?.tune() }
+}
+
+final class FrostedEffectView: NSVisualEffectView {
+    static var whiteOpacity: Float = 0.5   // of the material's 60% white, so about 30% white
+    static var saturation: Double = 1.9
+
+    override func layout() { super.layout(); tune() }
+    override func updateLayer() { super.updateLayer(); tune() }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); tune() }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); DispatchQueue.main.async { self.tune() } }
+
+    func tune() {
+        guard let root = layer else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        func walk(_ l: CALayer) {
+            switch l.name {
+            case "fill": l.opacity = Self.whiteOpacity
+            case "tone": l.isHidden = true
+            case "backdrop":
+                if l.filters?.contains(where: { "\($0)".contains("colorSaturate") }) == true {
+                    l.setValue(Self.saturation, forKeyPath: "filters.colorSaturate.inputAmount")
+                }
+            default: break
+            }
+            l.sublayers?.forEach(walk)
+        }
+        walk(root)
+        CATransaction.commit()
+    }
 }
