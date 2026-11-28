@@ -162,7 +162,7 @@ private struct OpenNotchView: View {
     }
 }
 
-/// Sends files dropped anywhere on the open notch to the feature that takes drops.
+/// Sends files and links dropped anywhere on the open notch to the feature that takes drops.
 /// Skipped in `--snapshot` renders, which can't draw drop targets.
 private struct FileDrop: ViewModifier {
     let model: NotchModel
@@ -171,7 +171,7 @@ private struct FileDrop: ViewModifier {
         if NotchModel.rendering {
             content
         } else {
-            content.onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            content.onDrop(of: [.fileURL, .url, .html, .plainText], isTargeted: nil) { providers in
                 guard let target = model.registry.active.first(where: \.acceptsDrops) else { return false }
                 model.selectedID = target.id
                 return target.handleDrop(providers)

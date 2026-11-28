@@ -37,10 +37,13 @@ struct Clip: Identifiable, Codable, Equatable {
     var copiedAt = Date()
     var pinned = false
     var byteSize = 0
+    /// For a link copied as titled text (Teams, SharePoint): the title it was shown as. `text` holds the URL.
+    var linkTitle: String?
 
     /// First non-empty line, for lists and menus.
     var title: String {
         if kind == .image { return "Image \(imageWidth ?? 0) × \(imageHeight ?? 0)" }
+        if kind == .link, let linkTitle { return "\(linkTitle) · \(Clip.shortURL(text))" }
         let lines = text.components(separatedBy: .newlines)
         let first = lines.first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
         return first.trimmingCharacters(in: .whitespaces)
@@ -61,6 +64,15 @@ struct Clip: Identifiable, Codable, Equatable {
         return title.localizedCaseInsensitiveContains(query)
             || text.localizedCaseInsensitiveContains(query)
             || (sourceApp ?? "").localizedCaseInsensitiveContains(query)
+    }
+
+    /// "contoso.sharepoint.com/sites/team/Doc.docx": the address without the scheme or a trailing slash.
+    static func shortURL(_ s: String) -> String {
+        var t = s
+        for p in ["https://", "http://"] where t.hasPrefix(p) { t.removeFirst(p.count) }
+        if t.hasPrefix("www.") { t.removeFirst(4) }
+        if t.hasSuffix("/") { t.removeLast() }
+        return t
     }
 }
 

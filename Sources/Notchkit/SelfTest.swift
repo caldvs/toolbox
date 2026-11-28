@@ -90,6 +90,29 @@ enum SelfTest {
         let types = pb.types ?? []
         check(kind(types, pb.string(forType: .string)) == .image, "browser-style pasteboard is seen as a picture")
         check(NSImage(pasteboard: pb).map { Int($0.size.width) } == 8, "and the picture can be read back")
+
+        // Titled links (Teams, SharePoint): keep the real URL, not "Document".
+        let doc = "https://contoso.sharepoint.com/:w:/r/sites/Team/Shared%20Documents/Plan.docx?d=w1&amp;csf=1"
+        let teamsHTML = "<meta charset='utf-8'><a href=\"\(doc)\" title=\"Plan\"><span>Document</span></a>"
+        let link = LinkExtractor.titledLink(text: "Document", html: teamsHTML, rtf: nil, url: nil)
+        check(link?.url.absoluteString == doc.replacingOccurrences(of: "&amp;", with: "&") && link?.title == "Document",
+              "Teams/SharePoint titled link → its URL, title kept")
+        let rtfLink = PasteboardWatcher.linkRTF(.init(url: URL(string: "https://example.com/q3")!, title: "Q3 plan"))
+        check(LinkExtractor.titledLink(text: "Q3 plan", html: nil, rtf: rtfLink, url: nil)?.url.absoluteString == "https://example.com/q3",
+              "link inside rich text → its URL")
+        check(LinkExtractor.titledLink(text: "https://example.com", html: "<a href=\"https://example.com\">https://example.com</a>", rtf: nil, url: nil) == nil,
+              "a copied address stays as it is")
+        check(LinkExtractor.titledLink(text: "See this and that", html: "<a href=\"https://a.com\">this</a> and <a href=\"https://b.com\">that</a>", rtf: nil, url: nil) == nil,
+              "text with two links stays text")
+        check(LinkExtractor.titledLink(text: "Hello there", html: "<p>Hello there</p>", rtf: nil, url: nil) == nil,
+              "rich text without a link stays text")
+        check(LinkExtractor.titledLink(text: "Line one\nline two", html: "<a href=\"https://a.com\">Line one</a><br>line two", rtf: nil, url: nil) == nil,
+              "a passage that contains a link stays text")
+        pb.clearContents()
+        pb.setString(teamsHTML, forType: .html)
+        pb.setString("Document", forType: .string)
+        check(LinkExtractor.titledLink(on: pb)?.title == "Document", "read from a Teams-style pasteboard")
+        check(Clip.shortURL("https://www.example.com/docs/") == "example.com/docs", "short address for display")
         pb.releaseGlobally()
         return ok
     }

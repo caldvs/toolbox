@@ -60,12 +60,14 @@ final class ClipStore: ObservableObject {
 
     // MARK: Adding
 
-    func addText(_ text: String, rtf: Data?, source: NSRunningApplication?) {
+    /// `linkTitle`: set when the copy was a titled link; `text` is then its URL.
+    func addText(_ text: String, rtf: Data?, source: NSRunningApplication?, linkTitle: String? = nil) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
 
         // Copying something already in history moves it back to the top.
         if let i = clips.firstIndex(where: { $0.kind != .image && $0.text == text }) {
             var existing = clips.remove(at: i)
+            if let linkTitle { existing.linkTitle = linkTitle }
             existing.copiedAt = Date()
             existing.sourceApp = source?.localizedName ?? existing.sourceApp
             existing.sourceBundleID = source?.bundleIdentifier ?? existing.sourceBundleID
@@ -74,7 +76,8 @@ final class ClipStore: ObservableObject {
             return
         }
 
-        var clip = Clip(kind: Classifier.kind(for: text), text: text)
+        var clip = Clip(kind: linkTitle == nil ? Classifier.kind(for: text) : .link, text: text)
+        clip.linkTitle = linkTitle
         clip.sourceApp = source?.localizedName
         clip.sourceBundleID = source?.bundleIdentifier
         clip.byteSize = text.utf8.count

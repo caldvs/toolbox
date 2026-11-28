@@ -64,6 +64,15 @@ final class PasteboardWatcher {
             break
         }
 
+        // A hyperlink shown as a title (Teams, SharePoint): keep the URL, plus rich text that pastes
+        // the titled link again. ⌥-paste (plain) gives the URL.
+        if let link = LinkExtractor.titledLink(on: pasteboard) {
+            store.addText(link.url.absoluteString,
+                          rtf: pasteboard.data(forType: .rtf) ?? Self.linkRTF(link),
+                          source: source, linkTitle: link.title)
+            return
+        }
+
         if let string = pasteboard.string(forType: .string) {
             store.addText(string, rtf: pasteboard.data(forType: .rtf), source: source)
             return
@@ -99,6 +108,12 @@ final class PasteboardWatcher {
     static func isJustALink(_ text: String?) -> Bool {
         guard let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return true }
         return !t.contains(where: \.isWhitespace) && (t.hasPrefix("http://") || t.hasPrefix("https://") || t.hasPrefix("data:"))
+    }
+
+    /// Rich text for a titled link, for copies that only came with HTML.
+    static func linkRTF(_ link: LinkExtractor.Link) -> Data? {
+        let s = NSAttributedString(string: link.title ?? link.url.absoluteString, attributes: [.link: link.url])
+        return try? s.data(from: NSRange(location: 0, length: s.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
     }
 
     private func saveImage(source: NSRunningApplication?) {
