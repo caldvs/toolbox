@@ -70,24 +70,52 @@ enum TextInserter {
     /// all, or the focused thing is plainly not editable (a button, list, picture…). Apps that don't
     /// describe themselves to accessibility (some Electron apps) come back `.unknown`, and we paste as before.
     static func focus() -> Focus {
+        let first = rawFocus()
+        // "Nothing focused" can also be a Chromium app that hasn't switched accessibility on yet.
+        guard first.role == "AXWebArea" || first.role == "none" else { log(first); return first.focus }
+        // Chromium and Electron apps (Claude, Teams, Slack, Chrome) hide what's inside a page from
+        // accessibility until asked, so a focused text box reads as the whole web area. Ask, then look again.
+        if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            Thread.sleep(forTimeInterval: 0.08)
+        }
+        let second = rawFocus()
+        log(second)
+        // Still only a web area, or still "nothing focused" (the Claude app says that even with its text
+        // box focused): can't tell, so paste, as for any app that doesn't say. Only Finder (the Desktop)
+        // reporting nothing focused is trusted to mean there's nowhere to type.
+        if second.role == "AXWebArea" { return .unknown }
+        if second.role == "none" {
+            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" ? .notText : .unknown
+        }
+        return second.focus
+    }
+
+    private static func log(_ r: (focus: Focus, role: String)) {
+        NSLog("Murmur focus: %@ (%@) in %@", "\(r.focus)", r.role,
+              NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")
+    }
+
+    private static func rawFocus() -> (focus: Focus, role: String) {
         let system = AXUIElementCreateSystemWide()
         var focusedRef: CFTypeRef?
         let err = AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focusedRef)
-        if err == .noValue { return .notText }
-        guard err == .success, let focusedRef, CFGetTypeID(focusedRef) == AXUIElementGetTypeID() else { return .unknown }
+        if err == .noValue { return (.notText, "none") }
+        guard err == .success, let focusedRef, CFGetTypeID(focusedRef) == AXUIElementGetTypeID() else { return (.unknown, "?") }
         let el = focusedRef as! AXUIElement
 
         var roleRef: CFTypeRef?
         AXUIElementCopyAttributeValue(el, kAXRoleAttribute as CFString, &roleRef)
         let role = roleRef as? String ?? ""
-        if ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(role) { return .text }
+        if ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(role) { return (.text, role) }
 
         // Rich editors and web fields: an editable value or a text cursor means text goes there.
         var settable: DarwinBoolean = false
         if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue,
-           !["AXSlider", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXIncrementor"].contains(role) { return .text }
+           !["AXSlider", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXIncrementor"].contains(role) { return (.text, role) }
         var rangeRef: CFTypeRef?
-        if AXUIElementCopyAttributeValue(el, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success { return .text }
+        if AXUIElementCopyAttributeValue(el, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success { return (.text, role) }
 
         let notEditable: Set<String> = ["AXButton", "AXList", "AXOutline", "AXTable", "AXRow", "AXCell", "AXImage",
                                         "AXStaticText", "AXMenuItem", "AXMenuBarItem", "AXCheckBox", "AXRadioButton",
@@ -95,7 +123,7 @@ enum TextInserter {
                                         "AXDisclosureTriangle", "AXBrowser", "AXColumn",
                                         // A web page or Finder window with no field selected (editable ones have a text cursor, caught above).
                                         "AXWebArea", "AXScrollArea"]
-        return notEditable.contains(role) ? .notText : .unknown
+        return (notEditable.contains(role) ? .notText : .unknown, role)
     }
 
     static var accessibilityGranted: Bool { AXIsProcessTrusted() }
