@@ -5,7 +5,7 @@ import SwiftUI
 final class NotchModel: ObservableObject {
     static let openWidth: CGFloat = 780
     static let contentHeight: CGFloat = 150
-    /// Open notch spacing: under the tab row, below the content, and either side of it (from the shape edge).
+    /// Open notch spacing: under the tab row, below the content, and either side of it (from the visible edge, inside the top flare).
     static let tabGap: CGFloat = 16
     static let bottomMargin: CGFloat = 22
     static let sideInset: CGFloat = 24

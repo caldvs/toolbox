@@ -101,6 +101,11 @@ final class ScreenshotsFeature: Feature {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
 
+    /// `--snapshot` only: show these files as the tab's screenshots without scanning or watching folders.
+    func showForSnapshot(_ items: [(URL, Date)]) {
+        shots = items.map { Shot(url: $0.0, created: $0.1) }
+    }
+
     private func scan() {
         let fm = FileManager.default
         let window = TimeInterval(max(1, settings.stashMinutes) * 60)
@@ -358,8 +363,8 @@ private struct StashOpenView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(Array(stash.shots.prefix(6).enumerated()), id: \.element.id) { index, shot in
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(Array(stash.shots.prefix(4).enumerated()), id: \.element.id) { index, shot in
                         ShotCard(shot: shot, newest: index == 0, stash: stash)
                     }
                     Spacer(minLength: 0)
@@ -372,6 +377,8 @@ private struct StashOpenView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.primary.opacity(0.5))
             }
+            .padding(.top, 3)  // room for the newest card's outline
+            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 }
@@ -381,8 +388,8 @@ private struct ShotCard: View {
     let newest: Bool
     @ObservedObject var stash: ScreenshotsFeature
 
-    private let width: CGFloat = 104
-    private let height: CGFloat = 70
+    private let width: CGFloat = 150
+    private let height: CGFloat = 94
 
     var body: some View {
         let hovering = stash.hovered == shot.url

@@ -103,6 +103,23 @@ enum Snapshot {
         // One contact sheet of every tab, dark and light (`ui-sheet.png`), in the real tab order.
         let clipboard = ClipboardFeature()
         murmur.state.unplaced = []
+        // A few made-up screenshots so the tab is drawn with items, not only empty.
+        let fakeDir = FileManager.default.temporaryDirectory.appendingPathComponent("notchkit-snapshot-shots")
+        try? FileManager.default.createDirectory(at: fakeDir, withIntermediateDirectories: true)
+        let colours: [NSColor] = [.systemBlue, .systemTeal, .systemOrange, .systemGreen]
+        let fakes: [(URL, Date)] = colours.enumerated().map { i, c in
+            let url = fakeDir.appendingPathComponent("shot\(i).png")
+            let img = NSImage(size: NSSize(width: 288, height: 180), flipped: false) { r in
+                NSColor.white.setFill(); r.fill()
+                c.withAlphaComponent(0.35).setFill(); NSRect(x: 0, y: 0, width: r.width, height: r.height * 0.75).fill()
+                return true
+            }
+            if let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                try? rep.representation(using: .png, properties: [:])?.write(to: url)
+            }
+            return (url, Date().addingTimeInterval(-Double(i * 7 + 1) * 60))
+        }
+        stash.showForSnapshot(fakes)
         let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf]
         let registry4 = FeatureRegistry(features: everything, settings: settings)
         func tile(_ id: String?, light: Bool) -> some View {

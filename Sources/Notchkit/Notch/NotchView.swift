@@ -47,8 +47,9 @@ struct NotchRootView: View {
 
                 switch look {
                 case .open:
+                    // The shape flares out by `flare` at the top corners; the inset is measured from the visible edge.
                     OpenNotchView(model: model)
-                        .padding(.horizontal, NotchModel.sideInset)
+                        .padding(.horizontal, flare + NotchModel.sideInset)
                         .transition(.opacity)
                 case .event:
                     if let event = model.event {
