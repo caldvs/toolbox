@@ -124,6 +124,9 @@ final class NotchController {
             return
         }
 
+        // While Murmur's island has the notch it's hidden; opening it then would be an invisible
+        // panel swallowing clicks.
+        if model.suppressed { hoverSince = nil; return }
         let dragging = NSEvent.pressedMouseButtons & 1 != 0
         guard hotRect.contains(mouse), settings.openOnHover || dragging else {
             hoverSince = nil
@@ -141,7 +144,7 @@ final class NotchController {
     }
 
     private func globalClick() {
-        guard !model.isOpen, hotRect.contains(NSEvent.mouseLocation) else { return }
+        guard !model.isOpen, !model.suppressed, hotRect.contains(NSEvent.mouseLocation) else { return }
         model.open()
     }
 }

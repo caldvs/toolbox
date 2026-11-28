@@ -275,7 +275,8 @@ final class DictationState: ObservableObject {
     private func waitForTextField(_ entry: Dictation, restore: Bool) {
         stopWaiting()
         noticeTask?.cancel()
-        phase = .notice("Click a text field to insert · esc cancels")
+        // Say so briefly, then get out of the way: the notch stays usable while we wait.
+        flash("Click a text field to insert · esc cancels")
         escMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53 else { return }  // Esc
             MainActor.assumeIsolated { self?.endWaiting("Kept in the notch") }
@@ -285,7 +286,13 @@ final class DictationState: ObservableObject {
             while Date() < deadline {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard let self, !Task.isCancelled else { return }
-                if TextInserter.focus() == .text {
+                // Anything but "plainly not a text field" counts: many apps (Chrome, Teams, Slack) only
+                // ever report `.unknown`, and the normal dictation path pastes into those too.
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+                      TextInserter.focus() != .notText else { continue }
+                // Let the click that focused the field finish before pasting.
+                if NSEvent.pressedMouseButtons != 0 { continue }
+                do {
                     var text = entry.text
                     if let prev = TextInserter.precedingCharacter(), !prev.isWhitespace, !"([{\"'“‘/".contains(prev) {
                         text = " " + text
@@ -293,7 +300,7 @@ final class DictationState: ObservableObject {
                     self.stopWaiting()
                     self.dismissUnplaced(entry)  // placed now; it stays in history
                     TextInserter.insert(text, restoreClipboard: restore)
-                    self.phase = .idle
+                    if case .notice = self.phase { self.noticeTask?.cancel(); self.phase = .idle }
                     return
                 }
             }
