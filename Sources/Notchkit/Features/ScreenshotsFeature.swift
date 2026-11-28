@@ -22,6 +22,11 @@ final class ScreenshotsFeature: Feature {
 
     private let settings: AppSettings
     private var ticker: Timer?
+    /// Watches the stash and the macOS screenshot folder, so new captures show up straight away.
+    private var watchers: [FolderWatcher] = []
+    private var watchedPaths: [String] = []
+    /// How often expired screenshots are moved out of the stash. New ones don't wait for this.
+    static let expiryCheckInterval: TimeInterval = 5 * 60
     private let launched = Date()
 
     static let stashDir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -42,7 +47,7 @@ final class ScreenshotsFeature: Feature {
     override func start() {
         try? FileManager.default.createDirectory(at: Self.stashDir, withIntermediateDirectories: true)
         scan()
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.scan() }
+        let t = Timer(timeInterval: Self.expiryCheckInterval, repeats: true) { [weak self] _ in self?.scan() }
         RunLoop.main.add(t, forMode: .common)
         ticker = t
     }
@@ -68,6 +73,24 @@ final class ScreenshotsFeature: Feature {
         getxattr(url.path, "com.apple.metadata:kMDItemIsScreenCapture", nil, 0, 0, 0) >= 0
     }
 
+    /// Re-points the folder watchers when the macOS screenshot folder changes.
+    private func watchFolders(_ dirs: [URL]) {
+        let paths = dirs.map(\.path)
+        guard paths != watchedPaths else { return }
+        watchedPaths = paths
+        watchers = dirs.compactMap { FolderWatcher(url: $0) { [weak self] in self?.folderChanged() } }
+    }
+
+    private var pendingScan: DispatchWorkItem?
+
+    /// A file was added, renamed or removed. macOS writes a screenshot in a few steps, so wait a moment.
+    private func folderChanged() {
+        pendingScan?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.scan() }
+        pendingScan = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+    }
+
     private func scan() {
         let fm = FileManager.default
         let window = TimeInterval(max(1, settings.stashMinutes) * 60)
@@ -77,6 +100,7 @@ final class ScreenshotsFeature: Feature {
         var dirs = [Self.stashDir.standardizedFileURL]
         let system = Self.systemLocation().standardizedFileURL
         if system.path != stashPath { dirs.append(system) }
+        watchFolders(dirs)
 
         var found: [Shot] = []
         for dir in dirs {
@@ -467,4 +491,23 @@ private struct StashSettingsView: View {
         .formStyle(.grouped)
         .onAppear { stash.refreshDesktopCount() }
     }
+}
+
+
+/// Calls back on the main queue whenever a folder's contents change (a file added, removed or renamed).
+/// Uses a kqueue vnode source, so it costs nothing while the folder is quiet.
+final class FolderWatcher {
+    private let source: DispatchSourceFileSystemObject
+
+    init?(url: URL, onChange: @escaping () -> Void) {
+        let fd = open(url.path, O_EVTONLY)
+        guard fd >= 0 else { return nil }
+        source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete],
+                                                           queue: .main)
+        source.setEventHandler(handler: onChange)
+        source.setCancelHandler { close(fd) }
+        source.resume()
+    }
+
+    deinit { source.cancel() }
 }

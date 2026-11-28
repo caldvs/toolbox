@@ -41,7 +41,21 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
-        return ok && tenure() && copies()
+        return ok && tenure() && copies() && watcher()
+    }
+
+    /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).
+    private static func watcher() -> Bool {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notchkit-watch-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var fired = 0
+        let w = FolderWatcher(url: dir) { fired += 1 }
+        FileManager.default.createFile(atPath: dir.appendingPathComponent("Screenshot new.png").path, contents: Data([1]))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        let ok = w != nil && fired > 0
+        print(ok ? "PASS" : "FAIL", "folder watcher notices a new file")
+        return ok
     }
 
     /// Copy detection, using a private pasteboard so the real clipboard is never touched.
