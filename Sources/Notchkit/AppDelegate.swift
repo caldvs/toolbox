@@ -1,0 +1,48 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let settings = AppSettings()
+    private var registry: FeatureRegistry!
+    private var model: NotchModel!
+    private var notch: NotchController!
+    private var settingsWindow: SettingsWindowController!
+    private var statusItem: NSStatusItem!
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Every feature is listed here. Adding one = write a Feature subclass and add it to this array.
+        let features: [Feature] = [
+            StashFeature(settings: settings),
+            TimerFeature(settings: settings),
+            ShelfFeature(),
+        ]
+        registry = FeatureRegistry(features: features, settings: settings)
+        model = NotchModel(registry: registry)
+        settingsWindow = SettingsWindowController(settings: settings, registry: registry)
+        model.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
+
+        for feature in features {
+            feature.host = model
+            feature.start()
+        }
+
+        notch = NotchController(model: model, settings: settings)
+        setUpStatusItem()
+    }
+
+    private func setUpStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Notchkit")
+        image?.isTemplate = true
+        statusItem.button?.image = image
+
+        let menu = NSMenu()
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit Notchkit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        statusItem.menu = menu
+    }
+
+    @objc private func openSettings() { settingsWindow.show() }
+}

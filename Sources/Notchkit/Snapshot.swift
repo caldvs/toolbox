@@ -1,0 +1,43 @@
+import AppKit
+import SwiftUI
+
+/// `Notchkit --snapshot <dir>` renders each notch look to PNGs offscreen, for checking layout
+/// without screenshots of the real screen. It doesn't start any feature's watching.
+@MainActor
+enum Snapshot {
+    static func run(to dir: URL) {
+        NotchModel.rendering = true
+        let settings = AppSettings()
+        let stash = StashFeature(settings: settings)
+        let timer = TimerFeature(settings: settings)
+        let shelf = ShelfFeature()
+        let registry = FeatureRegistry(features: [stash, timer, shelf], settings: settings)
+        let model = NotchModel(registry: registry)
+        for f in [stash, timer, shelf] as [Feature] { f.host = model }
+        model.notchSize = CGSize(width: 185, height: 32)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        func save(_ name: String) {
+            let view = NotchRootView(model: model)
+                .frame(width: 800, height: 260)
+                .background(Color(red: 0.8, green: 0.84, blue: 0.88))
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
+                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+            try? png.write(to: dir.appendingPathComponent("\(name).png"))
+        }
+        func settle() { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+
+        save("1-idle")
+        timer.resume()
+        save("2-wings-timer")
+        model.post(NotchEvent(left: AnyView(Text("Captured").font(.system(size: 13, weight: .semibold))),
+                              right: AnyView(Text("5").font(.system(size: 12, weight: .semibold)))))
+        settle()
+        save("3-event")
+        model.open(selecting: "stash"); save("4-open-stash")
+        model.open(selecting: "timer"); save("5-open-timer")
+        model.open(selecting: "shelf"); save("6-open-shelf")
+    }
+}
