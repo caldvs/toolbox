@@ -99,5 +99,46 @@ enum Snapshot {
         ]
         save3("14-murmur-unplaced")
         model3.close(); settle(); save3("15-murmur-wing")
+
+        // One contact sheet of every tab, dark and light (`ui-sheet.png`), in the real tab order.
+        let clipboard = ClipboardFeature()
+        murmur.state.unplaced = []
+        let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf]
+        let registry4 = FeatureRegistry(features: everything, settings: settings)
+        func tile(_ id: String?, light: Bool) -> some View {
+            let m = NotchModel(registry: registry4)
+            m.notchSize = model.notchSize
+            m.isLight = light
+            if let id { m.open(selecting: id) }
+            return VStack(alignment: .leading, spacing: 6) {
+                Text("\(id.map { i in everything.first { $0.id == i }?.name ?? i } ?? "Closed, timer running") · \(light ? "light" : "dark")")
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.6))
+                NotchRootView(model: m)
+                    .frame(width: 800, height: id == nil ? 60 : 200, alignment: .top)
+                    .clipped()
+                    .background(light ? Color(red: 0.86, green: 0.89, blue: 0.93) : Color(red: 0.25, green: 0.28, blue: 0.33))
+                    .overlay(alignment: .top) {
+                        UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                            .fill(Color.black).frame(width: 185, height: 32)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        let ids: [String?] = [nil] + everything.map { Optional($0.id) }
+        let sheet = HStack(alignment: .top, spacing: 28) {
+            ForEach([false, true], id: \.self) { light in
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(Array(ids.enumerated()), id: \.offset) { _, id in tile(id, light: light) }
+                }
+            }
+        }
+        .padding(28)
+        .background(Color.white)
+        let sheetRenderer = ImageRenderer(content: sheet)
+        sheetRenderer.scale = 2
+        if let tiff = sheetRenderer.nsImage?.tiffRepresentation,
+           let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: dir.appendingPathComponent("ui-sheet.png"))
+        }
     }
 }

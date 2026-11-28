@@ -2,3 +2,6 @@
 build/
 .DS_Store
 .swiftpm/
+
+# UI sheets from --snapshot; they show real clipboard and dictation history
+docs/*.png
