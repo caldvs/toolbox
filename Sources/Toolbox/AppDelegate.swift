@@ -49,6 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         setUpStatusItem()
         _ = Updater.shared  // starts Sparkle's scheduled update checks
+        // `--check-updates` runs a user-initiated check at launch (for testing a release).
+        if CommandLine.arguments.contains("--check-updates") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Updater.shared.checkForUpdates() }
+        }
     }
 
     private func setUpStatusItem() {

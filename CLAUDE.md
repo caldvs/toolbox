@@ -14,6 +14,7 @@ scripts/release.sh 0.2.0 notes.md     # new version: bump, build, zip, Sparkle-s
 .build/debug/Toolbox --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
 open build/Toolbox.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
 open build/Toolbox.app --args --open calendar   # opens the notch pinned on a tab
+open build/Toolbox.app --args --check-updates   # checks the appcast at launch (test a release)
 ```
 
 Named Notchkit while in development. The bundle id stays `app.notchkit.mac` and screenshots stay in `~/Library/Application Support/Notchkit/Stash`, so settings, data and the Accessibility/Microphone permissions carried over the rename. Don't change them without migrating.
