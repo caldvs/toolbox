@@ -10,7 +10,7 @@ swift build                          # compile check
 ./scripts/build-app.sh --install     # also copies to /Applications (needed for Launch at login)
 scripts/release.sh 0.2.0 notes.md     # new version: bump, build, zip, Sparkle-sign, GitHub release, appcast.xml
 .build/debug/Toolbox --snapshot DIR # renders each notch look to PNGs offscreen
-.build/debug/Toolbox --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules, sun times
+.build/debug/Toolbox --selftest     # every logic test (18 groups); exits non-zero on a failure
 .build/debug/Toolbox --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
 open build/Toolbox.app --args --settings general  # opens Settings on a page (general, features, or a feature id)
 open build/Toolbox.app --args --open calendar   # opens the notch pinned on a tab
@@ -18,6 +18,10 @@ open build/Toolbox.app --args --check-updates   # checks the appcast at launch (
 ```
 
 Named Notchkit while in development. The bundle id stays `app.notchkit.mac` and screenshots stay in `~/Library/Application Support/Notchkit/Stash`, so settings, data and the Accessibility/Microphone permissions carried over the rename. Don't change them without migrating.
+
+## Self-tests
+
+No XCTest with Command Line Tools, so tests are `--selftest` groups in `SelfTest.swift` (screenshots moving, tenure, copy kinds, folder watcher, Murmur, sun times, work log) and `SelfTestFeatures.swift` (classifier, ClipStore, pasteboard skip rules, registry + notch looks, timer, shelf, screenshot expiry/pins, SkyNow, voice gate, work edits, updater plist). Each group runs on its own and a summary prints at the end. They never touch real data: temp folders, and one scratch defaults suite `toolbox-selftest` wiped around each group, which is why `AppSettings`, `ClipboardSettings`, `ClipStore`, `ShelfFeature` and `SkyNow` take injectable defaults/dirs/calendar. Add a group for any new logic. UI is checked with `--snapshot` (`ui-sheet.png`, `sun-sheet.png`) and by eye in the running app.
 
 ## Toolchain gotchas (same as ~/Developer/stash)
 
@@ -62,7 +66,7 @@ Screenshots: a screenshot is any image with the `kMDItemIsScreenCapture` xattr i
 
 ## Not done yet
 
-Floating pill on non-notch screens (it currently hangs from the top edge), hiding in full screen, "all displays", app icon, tests.
+Floating pill on non-notch screens (it currently hangs from the top edge), hiding in full screen, "all displays", app icon.
 
 ## Git
 

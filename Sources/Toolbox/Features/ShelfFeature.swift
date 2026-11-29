@@ -18,15 +18,18 @@ final class ShelfFeature: Feature {
     /// The item just copied, shown with a tick for a moment.
     @Published var justCopied: URL?
     private static let key = "shelfItems2"
+    private let defaults: UserDefaults
 
-    init() {
+    /// `defaults`: the self-tests pass a throwaway suite so they never touch the real shelf.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         let saved: [ShelfItem]
-        if let data = UserDefaults.standard.data(forKey: Self.key),
+        if let data = defaults.data(forKey: Self.key),
            let decoded = try? JSONDecoder().decode([ShelfItem].self, from: data) {
             saved = decoded
         } else {
             // Before links: a list of file paths.
-            saved = (UserDefaults.standard.stringArray(forKey: "shelfItems") ?? []).map { ShelfItem(url: URL(fileURLWithPath: $0)) }
+            saved = (defaults.stringArray(forKey: "shelfItems") ?? []).map { ShelfItem(url: URL(fileURLWithPath: $0)) }
         }
         items = saved.filter { $0.isLink || FileManager.default.fileExists(atPath: $0.url.path) }
         super.init(id: "shelf", name: "Shelf", symbol: "tray.full",
@@ -155,7 +158,7 @@ final class ShelfFeature: Feature {
     func reveal(_ item: ShelfItem) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: Self.key) }
+        if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: Self.key) }
     }
 }
 

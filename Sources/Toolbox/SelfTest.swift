@@ -1,6 +1,7 @@
 import AppKit
 
-/// `Toolbox --selftest` checks file-moving logic in throwaway temp folders (never your real ones).
+/// `Toolbox --selftest` checks the app's logic in throwaway temp folders and settings (never your real ones).
+/// More groups are in SelfTestFeatures.swift.
 enum SelfTest {
     static func run() -> Bool {
         let fm = FileManager.default
@@ -41,7 +42,17 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
-        return ok && tenure() && copies() && watcher() && murmur() && sun() && work()
+        // Every group runs even if an earlier one fails, so one failure can't hide another.
+        let groups: [() -> Bool] = [
+            tenure, copies, watcher, murmur, sun, work,
+            classifier, clipStore, pasteboardRules, registryAndNotch, timer, shelf, screenshotExpiry,
+            sky, voiceGate, workEdits, updater,
+        ]
+        let results = groups.map { $0() }
+        let passed = results.filter { $0 }.count + (ok ? 1 : 0)
+        print(ok && !results.contains(false) ? "ALL PASSED" : "FAILED",
+              "(\(passed) of \(results.count + 1) groups passed)")
+        return ok && !results.contains(false)
     }
 
     /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).

@@ -109,9 +109,13 @@ enum Classifier {
         }
 
         var score = 0
-        let markers = ["func ", "def ", "class ", "const ", "let ", "var ", "import ", "return ", "=>", "->",
-                       "#include", "</", "/>", "();", "){", ") {", "::", "&&", "||"]
-        for m in markers where t.contains(m) { score += 1 }
+        // Keywords only count alongside code punctuation, so a sentence like "let it go and return
+        // later" stays text.
+        let keywords = ["func ", "def ", "class ", "const ", "let ", "var ", "import ", "return "]
+        let symbols = ["=>", "->", "#include", "</", "/>", "();", "){", ") {", "::", "&&", "||"]
+        let hasCodePunctuation = t.contains(where: { "{}();=<>[]".contains($0) })
+        if hasCodePunctuation { for m in keywords where t.contains(m) { score += 1 } }
+        for m in symbols where t.contains(m) { score += 1 }
 
         if lines.count > 1 {
             let codeEnds = lines.filter {

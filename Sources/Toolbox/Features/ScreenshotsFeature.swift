@@ -16,7 +16,9 @@ final class ScreenshotsFeature: Feature {
     }
 
     @Published private(set) var shots: [Shot] = []
-    @Published private(set) var pinned: Set<String>
+    @Published private(set) var pinned: Set<String> {
+        didSet { if !NotchModel.rendering { UserDefaults.standard.set(Array(pinned), forKey: "stashPinned") } }
+    }
     @Published var hovered: URL?
     @Published var copied: URL?
 
@@ -135,27 +137,38 @@ final class ScreenshotsFeature: Feature {
             if !recentOnDesktop.isEmpty { refreshDesktopCount() }
         }
 
-        var found: [Shot] = []
-        for dir in dirs {
-            let inStash = dir.path == stashPath
-            guard let urls = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey],
-                                                         options: [.skipsHiddenFiles]) else { continue }
-            for url in urls where Self.imageExtensions.contains(url.pathExtension.lowercased()) {
-                let created = (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-                let isPinned = pinned.contains(url.path)
-                if isPinned || now.timeIntervalSince(created) < window {
-                    if inStash || Self.isScreenshot(url) { found.append(Shot(url: url, created: created)) }
-                } else if inStash {
-                    archive(url)
-                }
-            }
-        }
-        found.sort { $0.created > $1.created }
+        let sorted = Self.sort(dirs: dirs, stash: Self.stashDir, pinned: pinned, window: window, now: now)
+        sorted.expired.forEach(archive)
+        let found = sorted.shown
 
         let known = Set(shots.map(\.url))
         let fresh = found.filter { !known.contains($0.url) && $0.created > launched }
         if found != shots { shots = found }
         if let newest = fresh.first { host?.post(captureEvent(newest)) }
+    }
+
+    /// What a scan does with each image in `dirs`: show it (a screenshot newer than `window`, or pinned;
+    /// anything in the stash counts as a screenshot) or, for an old unpinned file in the stash, file it
+    /// away. Old screenshots elsewhere and other images are left alone. Newest first.
+    static func sort(dirs: [URL], stash: URL, pinned: Set<String>, window: TimeInterval,
+                     now: Date) -> (shown: [Shot], expired: [URL]) {
+        let stashPath = stash.standardizedFileURL.path
+        var shown: [Shot] = [], expired: [URL] = []
+        for dir in dirs {
+            let inStash = dir.standardizedFileURL.path == stashPath
+            guard let urls = try? FileManager.default.contentsOfDirectory(
+                at: dir, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles]) else { continue }
+            for url in urls where imageExtensions.contains(url.pathExtension.lowercased()) {
+                let created = (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+                if pinned.contains(url.path) || now.timeIntervalSince(created) < window {
+                    if inStash || isScreenshot(url) { shown.append(Shot(url: url, created: created)) }
+                } else if inStash {
+                    expired.append(url)
+                }
+            }
+        }
+        shown.sort { $0.created > $1.created }
+        return (shown, expired)
     }
 
     private func archive(_ url: URL) {
@@ -220,7 +233,6 @@ final class ScreenshotsFeature: Feature {
             pinned.remove(move.from.path)
             pinned.insert(move.to.path)
         }
-        UserDefaults.standard.set(Array(pinned), forKey: "stashPinned")
 
         let recent = moved.filter { $0.to.deletingLastPathComponent().path == Self.stashDir.path }.count
         let older = moved.count - recent
@@ -266,7 +278,6 @@ final class ScreenshotsFeature: Feature {
 
     func togglePin(_ shot: Shot) {
         if pinned.contains(shot.url.path) { pinned.remove(shot.url.path) } else { pinned.insert(shot.url.path) }
-        UserDefaults.standard.set(Array(pinned), forKey: "stashPinned")
     }
 
     func isPinned(_ shot: Shot) -> Bool { pinned.contains(shot.url.path) }

@@ -50,10 +50,8 @@ final class PasteboardWatcher {
         guard settings.capturing else { return }
 
         let types = pasteboard.types ?? []
-        if settings.skipConcealed, types.contains(where: Self.privateTypes.contains) { return }
-
         let source = NSWorkspace.shared.frontmostApplication
-        if settings.isIgnored(bundleID: source?.bundleIdentifier) { return }
+        if Self.shouldSkip(types: types, sourceBundleID: source?.bundleIdentifier, settings: settings) { return }
 
         switch Self.kind(of: types, text: pasteboard.string(forType: .string)) {
         case .image:
@@ -79,6 +77,14 @@ final class PasteboardWatcher {
         }
         guard settings.keepImages, types.contains(where: Self.imageTypes.contains) else { return }
         saveImage(source: source)
+    }
+
+    /// Copies that are never kept: password-manager and other concealed copies (when that setting is
+    /// on) and anything copied in an ignored app.
+    static func shouldSkip(types: [NSPasteboard.PasteboardType], sourceBundleID: String?,
+                           settings: ClipboardSettings) -> Bool {
+        if settings.skipConcealed, types.contains(where: privateTypes.contains) { return true }
+        return settings.isIgnored(bundleID: sourceBundleID)
     }
 
     enum CopyKind: Equatable { case image, text, none }

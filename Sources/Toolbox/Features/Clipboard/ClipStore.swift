@@ -12,10 +12,13 @@ final class ClipStore: ObservableObject {
     private var historyFile: URL { dir.appendingPathComponent("history.json") }
     private var cancellables = Set<AnyCancellable>()
 
-    init(settings: ClipboardSettings) {
+    static let defaultDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Stash", isDirectory: true)
+
+    /// `dir`: the self-tests pass a temp folder so they never touch the real history.
+    init(settings: ClipboardSettings, dir: URL = ClipStore.defaultDir) {
         self.settings = settings
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        dir = support.appendingPathComponent("Stash", isDirectory: true)
+        self.dir = dir
         imagesDir = dir.appendingPathComponent("images", isDirectory: true)
         richDir = dir.appendingPathComponent("rich", isDirectory: true)
         for d in [dir, imagesDir, richDir] {

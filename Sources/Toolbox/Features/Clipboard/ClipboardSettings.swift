@@ -8,7 +8,7 @@ struct IgnoredApp: Codable, Hashable, Identifiable {
 
 /// User preferences, persisted in UserDefaults.
 final class ClipboardSettings: ObservableObject {
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     @Published var capturing: Bool { didSet { defaults.set(capturing, forKey: "capturing") } }
     @Published var historyLimit: Int { didSet { defaults.set(historyLimit, forKey: "historyLimit") } }
@@ -32,8 +32,9 @@ final class ClipboardSettings: ObservableObject {
     private static let carriedKeys = ["capturing", "historyLimit", "forgetAfterDays", "keepImages",
                                       "movePastedToTop", "skipConcealed", "ignoredApps"]
 
-    init() {
-        if !defaults.bool(forKey: "clipboardSettingsImported") {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if defaults == .standard, !defaults.bool(forKey: "clipboardSettingsImported") {
             if let old = UserDefaults(suiteName: "app.stash.mac") {
                 for key in Self.carriedKeys {
                     if let value = old.object(forKey: key) { defaults.set(value, forKey: key) }

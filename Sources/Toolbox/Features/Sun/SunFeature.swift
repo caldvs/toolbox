@@ -127,12 +127,11 @@ struct SkyNow {
     /// Where the sun is along the wave, 0…1 across the 24 hours centred on solar noon.
     let position: Double
 
-    init(now: Date, place: SunPlace) {
+    init(now: Date, place: SunPlace, calendar cal: Calendar = .current) {
         self.now = now
-        let cal = Calendar.current
         let day = { (offset: Int) in
             Solar.day(containing: cal.date(byAdding: .day, value: offset, to: now) ?? now,
-                      latitude: place.latitude, longitude: place.longitude)
+                      latitude: place.latitude, longitude: place.longitude, calendar: cal)
         }
         let yesterday = day(-1), today = day(0), tomorrow = day(1)
         self.today = today

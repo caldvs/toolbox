@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Pomodoro: focus sessions with short breaks, four sessions to a round.
@@ -12,6 +13,9 @@ final class TimerFeature: Feature {
 
     private let settings: AppSettings
     private var ticker: Timer?
+    /// True once the current phase has been started; until then it follows the length in Settings.
+    private var started = false
+    private var bag = Set<AnyCancellable>()
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -19,6 +23,14 @@ final class TimerFeature: Feature {
         super.init(id: "timer", name: "Timer", symbol: "timer",
                    tint: Color(red: 0.76, green: 0.25, blue: 0.05),
                    summary: "Focus sessions with short breaks in between")
+        // A new focus or break length applies straight away to a phase that hasn't started yet
+        // (otherwise the idle timer would look part-done and show in the closed notch).
+        settings.$focusMinutes.combineLatest(settings.$breakMinutes).dropFirst()
+            .sink { [weak self] focus, rest in
+                guard let self, !self.started else { return }
+                self.remaining = (self.phase == .focus ? focus : rest) * 60
+            }
+            .store(in: &bag)
     }
 
     var total: Int { (phase == .focus ? settings.focusMinutes : settings.breakMinutes) * 60 }
@@ -40,6 +52,7 @@ final class TimerFeature: Feature {
 
     func resume() {
         running = true
+        started = true
         ticker?.invalidate()
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
@@ -56,6 +69,7 @@ final class TimerFeature: Feature {
         pause()
         phase = .focus
         session = 1
+        started = false
         remaining = total
     }
 
@@ -75,6 +89,7 @@ final class TimerFeature: Feature {
             phase = .focus
             session = session % 4 + 1
         }
+        started = false
         remaining = total
         guard notify else { return }
         NSSound(named: "Glass")?.play()
@@ -154,7 +169,7 @@ private struct TimerSettingsView: View {
             Section {
                 Stepper("Focus: \(settings.focusMinutes) min", value: $settings.focusMinutes, in: 5...90, step: 5)
                 Stepper("Break: \(settings.breakMinutes) min", value: $settings.breakMinutes, in: 1...30)
-                Text("Changes apply from the next reset.").font(.callout).foregroundStyle(.secondary)
+                Text("A timer that hasn't started picks up the new length now; a running one at the next reset.").font(.callout).foregroundStyle(.secondary)
                 Button("Reset timer now") { timer.reset() }
             }
         }

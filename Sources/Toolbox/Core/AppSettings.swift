@@ -26,7 +26,7 @@ enum NotchAppearance: String, CaseIterable, Identifiable {
 
 /// UserDefaults-backed preferences. Views bind to these directly.
 final class AppSettings: ObservableObject {
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     private enum Key {
         static let openOnHover = "openOnHover"
@@ -64,7 +64,9 @@ final class AppSettings: ObservableObject {
         }
     }
 
-    init() {
+    /// `defaults`: the self-tests pass a throwaway suite so they never touch real settings.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         defaults.register(defaults: [
             Key.openOnHover: true,
             Key.displayMode: DisplayMode.builtIn.rawValue,
