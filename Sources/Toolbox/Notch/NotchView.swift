@@ -151,11 +151,11 @@ private struct OpenNotchView: View {
                         tab(feature)
                         Spacer(minLength: 0)
                     }
-                    RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open", size: 30) {
+                    RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open", size: 26) {
                         model.pinned.toggle()
                     }
                     Spacer(minLength: 0)
-                    RoundButton(symbol: "gearshape", label: "Settings", size: 30) { model.onOpenSettings(nil) }
+                    RoundButton(symbol: "gearshape", label: "Settings", size: 26) { model.onOpenSettings(nil) }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -203,8 +203,8 @@ private struct TabButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: feature.symbol)
-                .font(.system(size: 15, weight: selected ? .semibold : .medium))
-                .frame(width: 40, height: 30)
+                .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                .frame(width: 36, height: 26)
                 .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
                 .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))
                 .contentShape(Capsule())
