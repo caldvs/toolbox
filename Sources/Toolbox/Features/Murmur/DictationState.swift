@@ -200,7 +200,9 @@ final class DictationState: ObservableObject {
     private func beginDictation() {
         guard phase == .idle || isNotice else { return }
         guard micGranted else { flash("Allow microphone access in Settings"); return }
-        guard modelStatus == .ready else { flash(modelStatus.isWorking ? "Speech model still loading…" : "Speech model not ready"); return }
+        // While the model is still loading (it is prepared each time Toolbox starts), record anyway:
+        // the transcription waits for the model, so nothing said is lost.
+        guard modelStatus == .ready || modelStatus.isWorking else { flash("Speech model not ready"); return }
         stopWaiting()  // a new dictation replaces one still waiting for a text field (it stays in the notch)
         targetApp = NSWorkspace.shared.frontmostApplication?.localizedName
         do {

@@ -13,10 +13,13 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--transcribe" 
     let done = DispatchSemaphore(value: 0)
     Task {
         do {
-            let t = Transcriber()
-            try await t.load(model) { _ in }
+            // Transcribes while the model is still loading, as a dictation made right after launch does.
+            let t = Transcriber(), start = Date()
+            let load = Task { try await t.load(model) { _ in } }
             let samples = try AudioConverter().resampleAudioFile(url)
             print("TEXT: \(try await t.transcribe(samples, sampleRate: 16_000).text)")
+            try await load.value
+            print(String(format: "TIME: %.1f s including the model load", Date().timeIntervalSince(start)))
         } catch { print("ERROR: \(error)") }
         done.signal()
     }

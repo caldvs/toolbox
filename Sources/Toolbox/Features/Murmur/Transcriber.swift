@@ -33,10 +33,25 @@ actor Transcriber {
     private var vad: VadManager?
     private let converter = AudioConverter()
 
+    /// The load in progress, so a dictation made while the model is still loading can wait for it.
+    private var loading: Task<Void, Error>?
+
     var isReady: Bool { manager != nil }
 
     func load(_ model: SpeechModel, progress: @escaping @Sendable (Double) -> Void) async throws {
         if loaded == model, manager != nil { return }
+        let task = Task { try await self.loadNow(model, progress: progress) }
+        loading = task
+        defer { if loading == task { loading = nil } }
+        try await task.value
+    }
+
+    /// Waits for a load in progress. Returns at once when the model is ready or nothing is loading.
+    func waitUntilLoaded() async throws {
+        if manager == nil, let loading { try await loading.value }
+    }
+
+    private func loadNow(_ model: SpeechModel, progress: @escaping @Sendable (Double) -> Void) async throws {
         manager = nil
         let models = try await AsrModels.downloadAndLoad(
             version: model.version,
@@ -59,6 +74,7 @@ actor Transcriber {
     /// invent a word ("Yeah.") from key clicks, breaths or room noise, and would happily type a TV in the background.
     /// `gateDB` is the near-voice threshold (see `NearVoiceGate.threshold`); nil keeps everything above silence.
     func transcribe(_ samples: [Float], sampleRate: Double, gateDB: Float? = nil) async throws -> Transcript {
+        try await waitUntilLoaded()
         guard let manager else { return Transcript(text: "", voiceLevel: nil) }
         let audio = sampleRate == 16_000 ? samples : try converter.resample(samples, from: sampleRate)
         // Keep only close-up sound, cropped and surrounded by clean silence.
