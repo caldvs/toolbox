@@ -125,10 +125,14 @@ private struct OpenNotchView: View {
         let current = model.currentTab
 
         // Tab names as words, split either side of the camera so the two sides take about the
-        // same room; the right side also holds pin and settings (about ten letters' worth).
-        let letters = tabs.map { $0.tabName.count + 3 }
+        // same room: the split whose fuller side is narrowest (measured text widths). The right side
+        // also holds pin and settings.
+        let widths = tabs.map { TabButton.width(of: $0.tabName) }
+        let buttons: CGFloat = 2 * 26 + 2
         let leftCount = (0...tabs.count).min { a, b in
-            func gap(_ n: Int) -> Int { abs(letters.prefix(n).reduce(0, +) - letters.dropFirst(n).reduce(0, +) - 10) }
+            func gap(_ n: Int) -> CGFloat {
+                max(widths.prefix(n).reduce(0, +), widths.dropFirst(n).reduce(0, +) + buttons)
+            }
             return gap(a) < gap(b)
         } ?? (tabs.count + 1) / 2
         let leftTabs = Array(tabs.prefix(leftCount))
@@ -137,25 +141,24 @@ private struct OpenNotchView: View {
         VStack(spacing: NotchModel.tabGap) {
             HStack(spacing: 0) {
                 // Both groups hug the camera; pin and settings sit at the far right.
-                HStack(spacing: 2) {
+                HStack(spacing: 0) {
                     ForEach(leftTabs) { feature in
                         TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
-                Color.clear.frame(width: (model.hasNotch ? model.notchSize.width : 16) + 12)
+                Color.clear.frame(width: (model.hasNotch ? model.notchSize.width : 16) + 4)
 
-                HStack(spacing: 2) {
+                HStack(spacing: 0) {
                     ForEach(rightTabs) { feature in
                         TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
                     }
-                    Spacer(minLength: 6)
-                    RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open") {
+                    Spacer(minLength: 2)
+                    RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open", size: 26) {
                         model.pinned.toggle()
                     }
-                    RoundButton(symbol: "gearshape", label: "Settings") { model.onOpenSettings(nil) }
-                        .padding(.leading, 4)
+                    RoundButton(symbol: "gearshape", label: "Settings", size: 26) { model.onOpenSettings(nil) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -199,13 +202,21 @@ private struct TabButton: View {
     let selected: Bool
     let action: () -> Void
 
+    static let padding: CGFloat = 7
+
+    /// The tab's width, for splitting the row either side of the camera.
+    static func width(of name: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        return ceil((name as NSString).size(withAttributes: [.font: font]).width) + 2 * padding
+    }
+
     var body: some View {
         Button(action: action) {
             Text(feature.tabName)
-                .font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                .font(.system(size: 12, weight: selected ? .semibold : .medium))
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, 10)
+                .padding(.horizontal, Self.padding)
                 .frame(height: 26)
                 .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
                 .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))
@@ -219,13 +230,14 @@ private struct TabButton: View {
 struct RoundButton: View {
     let symbol: String
     let label: String
+    var size: CGFloat = 28
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
-                .frame(width: 28, height: 28)
+                .frame(width: size, height: size)
                 .background(Circle().fill(Color.primary.opacity(0.12)))
                 .contentShape(Circle())
         }

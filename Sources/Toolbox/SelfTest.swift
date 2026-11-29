@@ -41,7 +41,7 @@ enum SelfTest {
         check(fm.fileExists(atPath: archive.appendingPathComponent("Screenshot old.png").path), "existing archive file kept")
         check(fm.fileExists(atPath: desk.appendingPathComponent("holiday.png").path), "non-screenshot stays on the Desktop")
         check(ScreenshotsFeature.screenshots(in: desk).isEmpty, "no screenshots left on the Desktop")
-        return ok && tenure() && copies() && watcher() && murmur() && sun()
+        return ok && tenure() && copies() && watcher() && murmur() && sun() && work()
     }
 
     /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).
@@ -213,6 +213,46 @@ enum SelfTest {
         check(london.name == "London" && abs(london.latitude - 51.508) < 0.01 && abs(london.longitude + 0.125) < 0.01,
               "time zone city from zone.tab")
         check(SunPlace.fromTimeZone(TimeZone(identifier: "America/New_York")!).name == "New York", "underscores become spaces")
+        return ok
+    }
+
+    /// Work log: hours per day, sessions across midnight, the CSV, and saving round trip.
+    private static func work() -> Bool {
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/London")!
+        func at(_ d: Int, _ h: Int, _ m: Int = 0) -> Date {
+            cal.date(from: DateComponents(year: 2026, month: 11, day: d, hour: h, minute: m))!
+        }
+        let sessions = [
+            WorkSession(start: at(23, 9), end: at(23, 12, 30)),
+            WorkSession(start: at(23, 13, 15), end: at(23, 17, 45)),
+            WorkSession(start: at(24, 22), end: at(25, 1, 30)),  // late shift past midnight
+            WorkSession(start: at(26, 9), end: nil),             // still clocked in
+        ]
+        check(WorkLog.worked(on: at(23, 12), in: sessions, calendar: cal) == 8 * 3600, "two sessions make an 8 h day")
+        check(WorkLog.worked(on: at(24, 12), in: sessions, calendar: cal) == 2 * 3600
+              && WorkLog.worked(on: at(25, 12), in: sessions, calendar: cal) == 1.5 * 3600,
+              "a session past midnight is split between the two days")
+        check(WorkLog.worked(on: at(26, 12), in: sessions, now: at(26, 11, 30), calendar: cal) == 2.5 * 3600,
+              "a running session counts up to now")
+        let week = WorkLog.week(containing: at(26, 12), calendar: cal)
+        check(week.count == 7 && cal.component(.weekday, from: week[0]) == 2 && cal.component(.day, from: week[0]) == 23,
+              "weeks start on Monday")
+        let csv = WorkLog.csv(sessions, now: at(26, 11), calendar: cal).split(separator: "\n")
+        check(csv.first == "Date,Day,Clock in,Clock out,Hours,Day total", "CSV header")
+        check(csv.count == 5 && csv[1] == "2026-11-23,Mon,09:00,12:30,3.50," && csv[2] == "2026-11-23,Mon,13:15,17:45,4.50,8.00",
+              "CSV rows, with the day total on the day's last row")
+        check(csv[4].hasPrefix("2026-11-26,Thu,09:00,,2.00"), "a running session has no clock-out yet")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("toolbox-work-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        WorkLog.save(sessions, json: dir.appendingPathComponent("s.json"), csv: dir.appendingPathComponent("w.csv"))
+        check(WorkLog.load(from: dir.appendingPathComponent("s.json")) == sessions, "sessions save and load unchanged")
+        check(WorkLog.hm(7.5 * 3600 + 59) == "7:30", "hours shown as h:mm")
         return ok
     }
 }

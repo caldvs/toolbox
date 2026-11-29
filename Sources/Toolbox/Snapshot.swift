@@ -129,7 +129,19 @@ enum Snapshot {
         let london = SunPlace(name: "London", latitude: 51.5074, longitude: -0.1278, precise: true)
         let today = Calendar.current.startOfDay(for: Date())
         sun.showForSnapshot(place: london, at: today.addingTimeInterval(13 * 3600 + 40 * 60))
-        let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf, sun]
+        let work = WorkFeature(persist: false)
+        let monday = WorkLog.week(containing: Date())[0]
+        func at(_ d: Int, _ h: Double) -> Date { monday.addingTimeInterval(Double(d) * 86400 + h * 3600) }
+        let workNow = Date()
+        let todayIndex = max(0, min(6, Calendar.current.dateComponents([.day], from: monday, to: workNow).day ?? 0))
+        var fakeSessions: [WorkSession] = []
+        for d in 0..<todayIndex where d < 5 {
+            fakeSessions.append(WorkSession(start: at(d, 8.75), end: at(d, 12.5)))
+            fakeSessions.append(WorkSession(start: at(d, 13.25), end: at(d, 17.4 + Double(d % 3) * 0.3)))
+        }
+        fakeSessions.append(WorkSession(start: workNow.addingTimeInterval(-3 * 3600 - 41 * 60), end: nil))
+        work.showForSnapshot(fakeSessions, at: workNow)
+        let everything: [Feature] = [stash, clipboard, murmur, cal, timer, shelf, sun, work]
         let registry4 = FeatureRegistry(features: everything, settings: settings)
         func tile(_ id: String?, light: Bool) -> some View {
             let m = NotchModel(registry: registry4)
