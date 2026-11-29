@@ -83,8 +83,6 @@ final class ClipboardFeature: Feature {
     }
 
     override func content() -> AnyView { AnyView(ClipboardOpenView(clipboard: self)) }
-    /// Taller than other tabs: 20 recent clips, two columns of ten one-line rows.
-    override var contentHeight: CGFloat { 240 }
     override func settingsView() -> AnyView? { AnyView(ClipboardSettingsView(clipboard: self, settings: clipSettings)) }
 
     // MARK: Actions used by the notch tab
@@ -216,8 +214,9 @@ final class ClipboardFeature: Feature {
 
 private struct ClipboardOpenView: View {
     @ObservedObject var clipboard: ClipboardFeature
-    static let shown = 20
     static let rowHeight: CGFloat = 21
+    /// As many one-line rows as fit the notch's fixed height (above the hint line), in two columns.
+    static let shown = 2 * Int((NotchModel.contentHeight - 22) / (rowHeight + 1))
 
     var body: some View {
         let all = clipboard.store.clips

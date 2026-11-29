@@ -407,8 +407,9 @@ private struct ShotCard: View {
     let newest: Bool
     @ObservedObject var stash: ScreenshotsFeature
 
-    private let width: CGFloat = 150
-    private let height: CGFloat = 94
+    // Four cards and their gaps fill the open notch's 624 pt content width exactly.
+    private let width: CGFloat = 145
+    private let height: CGFloat = 91
 
     var body: some View {
         let hovering = stash.hovered == shot.url

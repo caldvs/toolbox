@@ -56,8 +56,9 @@ struct NotchRootView: View {
                 switch look {
                 case .open:
                     // The shape flares out by `flare` at the top corners; the inset is measured from the visible edge.
+                    // A fixed frame, so no tab's content can push the notch wider.
                     OpenNotchView(model: model)
-                        .padding(.horizontal, flare + NotchModel.sideInset)
+                        .frame(width: size.width - 2 * (flare + NotchModel.sideInset), height: size.height)
                         .transition(.opacity)
                 case .event:
                     if let event = model.event {
@@ -172,7 +173,7 @@ private struct OpenNotchView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .frame(height: current?.contentHeight ?? NotchModel.contentHeight)
+            .frame(height: NotchModel.contentHeight)
         }
         .padding(.bottom, NotchModel.bottomMargin)
         .modifier(FileDrop(model: model))
@@ -216,7 +217,8 @@ private struct TabButton: View {
                 .font(.system(size: 12, weight: selected ? .semibold : .medium))
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, Self.padding)
+                // Sized for the bold (selected) name, so selecting a tab never shifts the row.
+                .frame(width: Self.width(of: feature.tabName))
                 .frame(height: 26)
                 .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
                 .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))

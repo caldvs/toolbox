@@ -4,7 +4,8 @@ import SwiftUI
 /// State of the notch: closed, showing an event, or open on a tab.
 final class NotchModel: ObservableObject {
     static let openWidth: CGFloat = 700
-    static let contentHeight: CGFloat = 150
+    /// Every tab's content is this tall, so the open notch never changes size between tabs.
+    static let contentHeight: CGFloat = 170
     /// Open notch spacing: under the tab row, below the content, and either side of it (from the visible edge, inside the top flare).
     static let tabGap: CGFloat = 16
     static let bottomMargin: CGFloat = 22
@@ -63,7 +64,7 @@ final class NotchModel: ObservableObject {
         switch look {
         case .open:
             return CGSize(width: Self.openWidth,
-                          height: n.height + Self.tabGap + (currentTab?.contentHeight ?? Self.contentHeight) + Self.bottomMargin)
+                          height: n.height + Self.tabGap + Self.contentHeight + Self.bottomMargin)
         case .event: return CGSize(width: n.width + Self.eventWingWidth * 2, height: n.height + 12)
         case .wings: return CGSize(width: n.width + Self.wingWidth * 2, height: n.height)
         case .idle: return n
