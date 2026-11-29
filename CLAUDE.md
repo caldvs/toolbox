@@ -71,3 +71,5 @@ Floating pill on non-notch screens (it currently hangs from the top edge), hidin
 ## Git
 
 `main` on GitHub at caldvs/toolbox (public). Commit when a change is done; push only when the user asks. No Claude attribution anywhere: no `Co-Authored-By` trailer, no "Generated with Claude Code" line in commits, PRs or release notes (the history was rewritten to remove them).
+
+CI: `.github/workflows/codeql.yml` runs CodeQL security scanning (Swift, `security-extended` queries, manual `swift build` on macos-15) on pushes and PRs to main and weekly. Alerts are under the repo's Security → Code scanning.
