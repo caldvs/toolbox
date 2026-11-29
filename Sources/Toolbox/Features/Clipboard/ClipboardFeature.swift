@@ -29,6 +29,8 @@ final class ClipboardFeature: Feature {
     private var pressCount = 0
     private var cycleIndex = 0
     private var cycleCancelled = false
+    /// Where the last cycle stopped; a new cycle within 10 s starts there.
+    private var cycleMemory = CycleMemory()
     private var cycleKeys: [HotKey] = []
     private var modifierTimer: Timer?
 
@@ -119,14 +121,14 @@ final class ClipboardFeature: Feature {
         if alert.runModal() == .alertFirstButtonReturn { store.clear() }
     }
 
-    // MARK: ⌘⇧V cycle (unchanged from Stash)
+    // MARK: ⌘⇧V cycle (as in Stash, plus CycleMemory: a cycle started within 10 s of the last starts where it stopped)
 
     private func mainHotKeyPressed() {
         if quickPanel.isVisible { quickPanel.close() }
         pressCount += 1
         if pressCount == 1 {
             beginCycle()
-            if !store.clips.isEmpty { showCard(0) }
+            if !store.clips.isEmpty { showCard(cycleIndex) }
         } else {
             step(1)
         }
@@ -145,7 +147,7 @@ final class ClipboardFeature: Feature {
     }
 
     private func beginCycle() {
-        cycleIndex = 0
+        cycleIndex = cycleMemory.startIndex(in: store.clips)
         cycleCancelled = false
         let mods = cmdKey | shiftKey
         cycleKeys = [
@@ -203,6 +205,7 @@ final class ClipboardFeature: Feature {
 
         pressCount = 0
         hideCard()
+        cycleMemory.ended(on: cycleIndex, clips: store.clips)
         guard !cycleCancelled, store.clips.indices.contains(cycleIndex) else { return }
         paster.paste(store.clips[cycleIndex], plain: false)
     }

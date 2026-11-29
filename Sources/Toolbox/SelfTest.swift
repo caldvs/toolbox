@@ -46,13 +46,43 @@ enum SelfTest {
         let groups: [() -> Bool] = [
             tenure, copies, watcher, murmur, sun, work,
             classifier, clipStore, pasteboardRules, registryAndNotch, timer, shelf, screenshotExpiry,
-            sky, voiceGate, workEdits, updater, modelCache, dataFolders,
+            sky, voiceGate, workEdits, updater, modelCache, dataFolders, cycleMemory,
         ]
         let results = groups.map { $0() }
         let passed = results.filter { $0 }.count + (ok ? 1 : 0)
         print(ok && !results.contains(false) ? "ALL PASSED" : "FAILED",
               "(\(passed) of \(results.count + 1) groups passed)")
         return ok && !results.contains(false)
+    }
+
+    /// ⌘⇧V starts where the last cycle stopped for 10 s, unless something new was copied.
+    private static func cycleMemory() -> Bool {
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        let clips = (0..<5).map { Clip(kind: .text, text: "clip \($0)") }
+        let t0 = Date()
+        var memory = CycleMemory()
+        check(memory.startIndex(in: clips, at: t0) == 0, "starts on the newest with nothing remembered")
+
+        memory.ended(on: 3, clips: clips, at: t0)
+        check(memory.startIndex(in: clips, at: t0.addingTimeInterval(4)) == 3, "starts on the remembered clip soon after")
+        check(memory.startIndex(in: clips, at: t0.addingTimeInterval(11)) == 0, "forgets after 10 s")
+
+        let newCopy = [Clip(kind: .text, text: "new")] + clips
+        check(memory.startIndex(in: newCopy, at: t0.addingTimeInterval(2)) == 0, "a fresh copy since then starts on the newest")
+
+        var moved = clips; moved.insert(moved.remove(at: 3), at: 0)
+        check(memory.startIndex(in: moved, at: t0.addingTimeInterval(2)) == 0, "a clip moved to the top on paste starts at 0")
+
+        var deleted = clips; deleted.remove(at: 3)
+        check(memory.startIndex(in: deleted, at: t0.addingTimeInterval(2)) == 0, "a deleted clip starts on the newest")
+
+        memory.ended(on: 0, clips: clips, at: t0.addingTimeInterval(3))
+        check(memory.startIndex(in: clips, at: t0.addingTimeInterval(4)) == 0, "stopping on the newest forgets")
+        return ok
     }
 
     /// Old Murmur / Stash / Notchkit folders move under Toolbox/ once, without overwriting anything.
