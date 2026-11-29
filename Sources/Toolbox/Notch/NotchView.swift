@@ -125,42 +125,39 @@ private struct OpenNotchView: View {
         let tabs = model.registry.active
         let current = model.currentTab
 
-        // Tab icons, split either side of the camera so the two sides take about the same room:
-        // the split whose fuller side is narrowest. The right side also holds pin and settings.
-        let widths = tabs.map { _ in TabButton.width }
-        let buttons: CGFloat = 2 * 26 + 2
-        let leftCount = (0...tabs.count).min { a, b in
-            func gap(_ n: Int) -> CGFloat {
-                max(widths.prefix(n).reduce(0, +), widths.dropFirst(n).reduce(0, +) + buttons)
-            }
-            return gap(a) < gap(b)
-        } ?? (tabs.count + 1) / 2
+        // Tab icons, then pin and settings, split as evenly as possible either side of the camera
+        // and spread edge to edge on each side with equal gaps, using the whole width of the row.
+        let leftCount = min(tabs.count, (tabs.count + 3) / 2)
         let leftTabs = Array(tabs.prefix(leftCount))
         let rightTabs = Array(tabs.dropFirst(leftCount))
+        let tab = { (feature: Feature) in
+            TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
+        }
 
         VStack(spacing: NotchModel.tabGap) {
             HStack(spacing: 0) {
-                // Both groups hug the camera; pin and settings sit at the far right.
                 HStack(spacing: 0) {
-                    ForEach(leftTabs) { feature in
-                        TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
+                    ForEach(Array(leftTabs.enumerated()), id: \.element.id) { i, feature in
+                        if i > 0 { Spacer(minLength: 0) }
+                        tab(feature)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(maxWidth: .infinity)
 
-                Color.clear.frame(width: (model.hasNotch ? model.notchSize.width : 16) + 4)
+                Color.clear.frame(width: (model.hasNotch ? model.notchSize.width : 16) + 24)
 
                 HStack(spacing: 0) {
                     ForEach(rightTabs) { feature in
-                        TabButton(feature: feature, selected: current?.id == feature.id) { model.selectedID = feature.id }
+                        tab(feature)
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 2)
-                    RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open", size: 26) {
+                    RoundButton(symbol: model.pinned ? "pin.fill" : "pin", label: model.pinned ? "Unpin" : "Keep open", size: 30) {
                         model.pinned.toggle()
                     }
-                    RoundButton(symbol: "gearshape", label: "Settings", size: 26) { model.onOpenSettings(nil) }
+                    Spacer(minLength: 0)
+                    RoundButton(symbol: "gearshape", label: "Settings", size: 30) { model.onOpenSettings(nil) }
                 }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(maxWidth: .infinity)
             }
             .frame(height: model.notchSize.height)
 
@@ -203,13 +200,11 @@ private struct TabButton: View {
     let action: () -> Void
 
     /// Every tab is the same size, an icon in a capsule; the name is in the tooltip.
-    static let width: CGFloat = 36
-
     var body: some View {
         Button(action: action) {
             Image(systemName: feature.symbol)
-                .font(.system(size: 13, weight: selected ? .semibold : .medium))
-                .frame(width: Self.width, height: 26)
+                .font(.system(size: 15, weight: selected ? .semibold : .medium))
+                .frame(width: 40, height: 30)
                 .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
                 .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))
                 .contentShape(Capsule())
