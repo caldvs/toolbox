@@ -34,7 +34,6 @@ final class CalendarFeature: Feature {
                    summary: "This month at a glance, and how long you’ve been at work")
     }
 
-    override var tabName: String { "Cal" }
 
     override var closedBehaviour: String { "Badge on anniversaries" }
     override var isLive: Bool { todaysMilestone != nil }

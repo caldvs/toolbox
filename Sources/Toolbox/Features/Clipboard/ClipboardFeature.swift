@@ -38,7 +38,6 @@ final class ClipboardFeature: Feature {
                    summary: "Everything you’ve copied recently, ready to paste again")
     }
 
-    override var tabName: String { "Clips" }
 
     override var closedBehaviour: String { "Card on ⌘⇧V" }
 

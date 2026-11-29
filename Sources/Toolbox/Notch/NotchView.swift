@@ -125,10 +125,9 @@ private struct OpenNotchView: View {
         let tabs = model.registry.active
         let current = model.currentTab
 
-        // Tab names as words, split either side of the camera so the two sides take about the
-        // same room: the split whose fuller side is narrowest (measured text widths). The right side
-        // also holds pin and settings.
-        let widths = tabs.map { TabButton.width(of: $0.tabName) }
+        // Tab icons, split either side of the camera so the two sides take about the same room:
+        // the split whose fuller side is narrowest. The right side also holds pin and settings.
+        let widths = tabs.map { _ in TabButton.width }
         let buttons: CGFloat = 2 * 26 + 2
         let leftCount = (0...tabs.count).min { a, b in
             func gap(_ n: Int) -> CGFloat {
@@ -203,28 +202,21 @@ private struct TabButton: View {
     let selected: Bool
     let action: () -> Void
 
-    static let padding: CGFloat = 7
-
-    /// The tab's width, for splitting the row either side of the camera.
-    static func width(of name: String) -> CGFloat {
-        let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
-        return ceil((name as NSString).size(withAttributes: [.font: font]).width) + 2 * padding
-    }
+    /// Every tab is the same size, an icon in a capsule; the name is in the tooltip.
+    static let width: CGFloat = 36
 
     var body: some View {
         Button(action: action) {
-            Text(feature.tabName)
-                .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                .lineLimit(1)
-                .fixedSize()
-                // Sized for the bold (selected) name, so selecting a tab never shifts the row.
-                .frame(width: Self.width(of: feature.tabName))
-                .frame(height: 26)
+            Image(systemName: feature.symbol)
+                .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                .frame(width: Self.width, height: 26)
                 .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.55))
                 .background(Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.clear))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .help(feature.name)
+        .accessibilityLabel(feature.name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

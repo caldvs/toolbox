@@ -19,7 +19,7 @@ final class WorkFeature: Feature {
         if persist { UserDefaults.standard.register(defaults: [Self.hoursKey: 7.5]) }
         sessions = persist ? WorkLog.load() : []
         dailyHours = persist ? UserDefaults.standard.double(forKey: Self.hoursKey) : 7.5
-        super.init(id: "work", name: "Work", symbol: "clock.badge.checkmark",
+        super.init(id: "work", name: "Work", symbol: "briefcase",
                    tint: Color(red: 0.2, green: 0.7, blue: 0.4),
                    summary: "Clock in and out; builds a worksheet of your hours")
     }
