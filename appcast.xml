@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Toolbox</title>
+    <item>
+      <title>Toolbox 0.1.1</title>
+      <pubDate>Sun, 29 Nov 2026 00:43:21 GMT</pubDate>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Toolbox now updates itself.</p><ul><li>Check for Updates in the menu bar menu and in Settings → General, plus a daily automatic check</li><li>Tab bar: evenly spaced icons, and the open notch keeps one size on every tab</li><li>Clipboard tab: one scrolling column of your newest 50 clips</li><li>New Work tab: clock in and out, building a worksheet CSV</li></ul><p>Copies of 0.1.0 can&#x27;t update themselves; download this version once and later ones arrive automatically. The app isn&#x27;t notarised yet, so the first time you open it, right-click → Open.</p>]]></description>
+      <enclosure url="https://github.com/caldvs/toolbox/releases/download/v0.1.1/Toolbox-0.1.1.zip" type="application/octet-stream" sparkle:edSignature="rchZb4fURyxkgfneMY6FArCJBCzbfQ5bZY28e83t5+7keOo1nXbCQBYcEvcyYJvfUfdK17S+TYiAVj4b5JJzBw==" length="12761066" />
+    </item>
+  </channel>
+</rss>
