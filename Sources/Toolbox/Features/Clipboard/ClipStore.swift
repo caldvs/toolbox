@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 
-/// Clipboard history, newest first. Persists to ~/Library/Application Support/Stash.
+/// Clipboard history, newest first. Persists to ~/Library/Application Support/Toolbox/Clipboard.
 final class ClipStore: ObservableObject {
     @Published private(set) var clips: [Clip] = []
 
@@ -12,8 +12,7 @@ final class ClipStore: ObservableObject {
     private var historyFile: URL { dir.appendingPathComponent("history.json") }
     private var cancellables = Set<AnyCancellable>()
 
-    static let defaultDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Stash", isDirectory: true)
+    static let defaultDir = DataFolders.clipboard
 
     /// `dir`: the self-tests pass a temp folder so they never touch the real history.
     init(settings: ClipboardSettings, dir: URL = ClipStore.defaultDir) {

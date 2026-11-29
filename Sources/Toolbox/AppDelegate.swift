@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Before any feature loads its data: move it out of the old Murmur / Stash / Notchkit folders.
+        for line in DataFolders.migrate() { NSLog("Toolbox data: %@", line) }
         // Every feature is listed here. Adding one = write a Feature subclass and add it to this array.
         let features: [Feature] = [
             ScreenshotsFeature(settings: settings),

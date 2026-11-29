@@ -36,7 +36,7 @@ swift build                        # compile
 ## Testing
 
 ```bash
-.build/debug/Toolbox --selftest          # logic tests for every feature (19 groups)
+.build/debug/Toolbox --selftest          # logic tests for every feature (20 groups)
 .build/debug/Toolbox --snapshot out/     # renders every notch look to PNGs
 ```
 

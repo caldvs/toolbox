@@ -31,8 +31,7 @@ final class ScreenshotsFeature: Feature {
     static let expiryCheckInterval: TimeInterval = 5 * 60
     private let launched = Date()
 
-    static let stashDir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Notchkit/Stash", isDirectory: true)  // kept from the working name so existing screenshots stay
+    static let stashDir: URL = DataFolders.screenshots
     static let archiveDir: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Pictures/Screenshots", isDirectory: true)
     /// Where "Keep Desktop clean" points macOS. Not the stash: with the bottom-right preview on, macOS
@@ -54,8 +53,8 @@ final class ScreenshotsFeature: Feature {
     override func start() {
         try? FileManager.default.createDirectory(at: Self.stashDir, withIntermediateDirectories: true)
         // Earlier builds pointed macOS at the stash folder, which breaks once the capture preview is on.
-        if settings.keepDesktopClean,
-           Self.systemLocation().standardizedFileURL.path == Self.stashDir.standardizedFileURL.path {
+        let stashes = [Self.stashDir, DataFolders.legacyScreenshots].map { $0.standardizedFileURL.path }
+        if settings.keepDesktopClean, stashes.contains(Self.systemLocation().standardizedFileURL.path) {
             try? FileManager.default.createDirectory(at: Self.saveDir, withIntermediateDirectories: true)
             Self.writeScreenshotLocation(Self.saveDir.path)
         }
@@ -293,7 +292,7 @@ final class ScreenshotsFeature: Feature {
         let defaults = UserDefaults.standard
         if on {
             let current = Self.systemLocation().standardizedFileURL
-            let ours = [Self.stashDir, Self.saveDir].map { $0.standardizedFileURL.path }
+            let ours = [Self.stashDir, DataFolders.legacyScreenshots, Self.saveDir].map { $0.standardizedFileURL.path }
             if !ours.contains(current.path) {
                 defaults.set(current.path, forKey: "previousScreenshotLocation")
             }

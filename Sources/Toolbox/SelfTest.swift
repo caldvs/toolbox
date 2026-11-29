@@ -46,13 +46,61 @@ enum SelfTest {
         let groups: [() -> Bool] = [
             tenure, copies, watcher, murmur, sun, work,
             classifier, clipStore, pasteboardRules, registryAndNotch, timer, shelf, screenshotExpiry,
-            sky, voiceGate, workEdits, updater, modelCache,
+            sky, voiceGate, workEdits, updater, modelCache, dataFolders,
         ]
         let results = groups.map { $0() }
         let passed = results.filter { $0 }.count + (ok ? 1 : 0)
         print(ok && !results.contains(false) ? "ALL PASSED" : "FAILED",
               "(\(passed) of \(results.count + 1) groups passed)")
         return ok && !results.contains(false)
+    }
+
+    /// Old Murmur / Stash / Notchkit folders move under Toolbox/ once, without overwriting anything.
+    private static func dataFolders() -> Bool {
+        let fm = FileManager.default
+        let support = fm.temporaryDirectory.appendingPathComponent("toolbox-folders-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: support) }
+        var ok = true
+        func check(_ cond: Bool, _ what: String) {
+            print(cond ? "PASS" : "FAIL", what)
+            if !cond { ok = false }
+        }
+        func put(_ path: String, _ text: String) {
+            let url = support.appendingPathComponent(path)
+            try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            fm.createFile(atPath: url.path, contents: Data(text.utf8))
+        }
+        func read(_ path: String) -> String? {
+            (try? Data(contentsOf: support.appendingPathComponent(path))).map { String(decoding: $0, as: UTF8.self) }
+        }
+        func exists(_ path: String) -> Bool { fm.fileExists(atPath: support.appendingPathComponent(path).path) }
+
+        put("Murmur/history.json", "old history")
+        put("Murmur/clips/a.wav", "clip")
+        put("Stash/history.json", "clips")
+        put("Stash/.DS_Store", "")
+        put("Notchkit/Stash/Screenshot 1.png", "png")
+        // The clipboard folder already exists (e.g. a new build ran first): merge, never overwrite.
+        put("Toolbox/Clipboard/history.json", "newer clips")
+        put("Toolbox/Work/sessions.json", "[]")
+
+        DataFolders.migrate(in: support)
+        check(read("Toolbox/Murmur/history.json") == "old history", "Murmur folder moves whole")
+        check(exists("Toolbox/Murmur/clips/a.wav"), "Murmur subfolders come along")
+        check(!exists("Murmur"), "old Murmur folder gone")
+        check(read("Toolbox/Clipboard/history.json") == "newer clips", "existing new file isn't overwritten")
+        check(read("Stash/history.json") == "clips", "clashing old file is kept in place")
+        check(exists("Toolbox/Screenshots/Screenshot 1.png"), "screenshots move to Toolbox/Screenshots")
+        check(!exists("Notchkit"), "empty Notchkit folder removed")
+        check(read("Toolbox/Work/sessions.json") == "[]", "Work untouched")
+
+        // Later launches: once the clash is gone, leftovers merge; after that there's nothing to do.
+        try? fm.removeItem(at: support.appendingPathComponent("Stash/history.json"))
+        put("Stash/images/x.png", "img")
+        DataFolders.migrate(in: support)
+        check(exists("Toolbox/Clipboard/images/x.png") && !exists("Stash"), "leftovers merge and the old folder goes once empty")
+        check(DataFolders.migrate(in: support).isEmpty, "nothing to do on a later launch")
+        return ok
     }
 
     /// The folder watcher must notice a new file (that's how new screenshots show up between 5-minute checks).

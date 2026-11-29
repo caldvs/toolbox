@@ -7,7 +7,7 @@ import SwiftUI
 /// Parakeet through FluidAudio. While you dictate, the notch steps aside for Murmur's own island
 /// (the waveform band under the camera), which is the design chosen for Murmur.
 ///
-/// History and dictionary are shared with the old app in ~/Library/Application Support/Murmur.
+/// History and dictionary are in ~/Library/Application Support/Toolbox/Murmur (moved from the old app's Murmur folder).
 final class MurmurFeature: Feature {
     let state: DictationState
     private var overlay: OverlayController?

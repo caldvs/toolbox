@@ -15,11 +15,10 @@ struct Replacement: Codable, Identifiable, Hashable {
     var to: String
 }
 
-/// Tiny JSON persistence in ~/Library/Application Support/Murmur.
+/// Tiny JSON persistence in ~/Library/Application Support/Toolbox/Murmur.
 enum MurmurStore {
     static var folder: URL {
-        let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Murmur", isDirectory: true)
+        let url = DataFolders.murmur
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }

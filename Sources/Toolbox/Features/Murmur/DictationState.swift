@@ -342,7 +342,7 @@ final class DictationState: ObservableObject {
     }
 
     /// Off by default. `defaults write dev.callum.murmur debugSaveClips -bool true` keeps each clip as a WAV in
-    /// ~/Library/Application Support/Murmur/clips/ (newest 20), named with its transcript, for diagnosing
+    /// ~/Library/Application Support/Toolbox/Murmur/clips/ (newest 20), named with its transcript, for diagnosing
     /// mis-transcriptions.
     private static func saveDebugClip(_ samples: [Float], rate: Double, transcript: String) {
         guard UserDefaults.standard.bool(forKey: "debugSaveClips") else { return }

@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// - ⌘⇧V shows the top clip at once; tap V again while holding ⌘⇧ to step, release to paste.
 ///   ⌘⇧←/→ step, ⌘⇧⌫ removes, ⌘⇧esc cancels. Stepping back from the newest clip doesn't wrap (tink).
 /// - ⌃⌘V opens the quick paste panel.
-/// Data stays in ~/Library/Application Support/Stash, so existing history carries over.
+/// Data is in ~/Library/Application Support/Toolbox/Clipboard (moved from the old Stash app's folder, so history carries over).
 final class ClipboardFeature: Feature {
     let clipSettings = ClipboardSettings()
     private(set) lazy var store = ClipStore(settings: clipSettings)

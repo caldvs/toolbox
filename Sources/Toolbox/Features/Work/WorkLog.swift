@@ -10,8 +10,7 @@ struct WorkSession: Codable, Identifiable, Equatable {
 /// The worksheet's maths and files. Sessions live in `sessions.json`; `Worksheet.csv` beside it
 /// is rewritten on every change so it can be opened in Numbers or Excel at any time.
 enum WorkLog {
-    static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Toolbox/Work", isDirectory: true)
+    static let folder = DataFolders.work
     static let jsonURL = folder.appendingPathComponent("sessions.json")
     static let csvURL = folder.appendingPathComponent("Worksheet.csv")
 
