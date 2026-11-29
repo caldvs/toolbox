@@ -139,6 +139,7 @@ final class DictationState: ObservableObject {
     func loadModel() {
         let model = self.model
         modelStatus = .downloading(0)
+        Task.detached(priority: .utility) { Transcriber.removeAbandonedCompiles() }
         Task {
             do {
                 try await transcriber.load(model) { p in

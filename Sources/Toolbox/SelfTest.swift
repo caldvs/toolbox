@@ -46,7 +46,7 @@ enum SelfTest {
         let groups: [() -> Bool] = [
             tenure, copies, watcher, murmur, sun, work,
             classifier, clipStore, pasteboardRules, registryAndNotch, timer, shelf, screenshotExpiry,
-            sky, voiceGate, workEdits, updater,
+            sky, voiceGate, workEdits, updater, modelCache,
         ]
         let results = groups.map { $0() }
         let passed = results.filter { $0 }.count + (ok ? 1 : 0)

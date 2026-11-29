@@ -409,4 +409,27 @@ extension SelfTest {
               && (info?["SUPublicEDKey"] as? String)?.count == 44, "Info.plist has the feed and the update key")
         return check.ok
     }
+
+    /// Half-written CoreML compiles from launches that were quit are removed; the finished one and any
+    /// compile a running process still owns are kept.
+    static func modelCache() -> Bool {
+        let check = Checker()
+        let fm = FileManager.default
+        let root = tempDir("e5rt")
+        defer { try? fm.removeItem(at: root) }
+        let dir = root.appendingPathComponent("26B131/82BB")
+        let names = ["2951.bundle", "2951.tmp.111_5.bundle", "2951.tmp.222_6.bundle", "2951.tmp.\(getpid())_7.bundle", "other.txt"]
+        for n in names {
+            try? fm.createDirectory(at: dir.appendingPathComponent(n).appendingPathComponent("H16G.bundle"), withIntermediateDirectories: true)
+        }
+        let removed = Transcriber.removeAbandonedCompiles(in: root, isRunning: { $0 == 222 })
+        let left = Set((try? fm.contentsOfDirectory(atPath: dir.path)) ?? [])
+        check(removed == 1, "one abandoned compile removed (\(removed))")
+        check(!left.contains("2951.tmp.111_5.bundle"), "compile from a quit launch removed")
+        check(left.contains("2951.bundle"), "finished model kept")
+        check(left.contains("2951.tmp.222_6.bundle"), "compile owned by a running process kept")
+        check(left.contains("2951.tmp.\(getpid())_7.bundle"), "this process's own compile kept")
+        check(Transcriber.removeAbandonedCompiles(in: root.appendingPathComponent("missing")) == 0, "no cache folder is fine")
+        return check.ok
+    }
 }

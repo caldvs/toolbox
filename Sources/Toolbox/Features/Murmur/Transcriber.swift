@@ -89,6 +89,31 @@ actor Transcriber {
         return Transcript(text: result.text, voiceLevel: NearVoiceGate.voiceLevel(of: isolated))
     }
 
+    /// CoreML compiles the model into `<name>.tmp.<pid>_<n>.bundle` under the app's cache folder and renames it
+    /// when done. A launch quit mid-compile leaves that folder (about 425 MB) behind, never reused, so remove the
+    /// ones whose process is gone. Returns how many were removed.
+    @discardableResult
+    nonisolated static func removeAbandonedCompiles(
+        in root: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName)
+            .appendingPathComponent("com.apple.e5rt.e5bundlecache"),
+        isRunning: (Int32) -> Bool = { kill($0, 0) == 0 || errno == EPERM }
+    ) -> Int {
+        let fm = FileManager.default
+        guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return 0 }
+        var removed = 0
+        for case let url as URL in walker {
+            guard walker.level <= 3 else { walker.skipDescendants(); continue }
+            let name = url.lastPathComponent
+            guard name.hasSuffix(".bundle"), let r = name.range(of: ".tmp.") else { continue }
+            walker.skipDescendants()
+            let pidText = name[r.upperBound...].prefix { $0.isNumber }
+            guard let pid = Int32(pidText), pid != getpid(), !isRunning(pid) else { continue }
+            if (try? fm.removeItem(at: url)) != nil { removed += 1 }
+        }
+        return removed
+    }
+
     struct Transcript {
         var text: String
         /// Loudness of the speech that was kept, for learning the user's voice level.
