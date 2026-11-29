@@ -215,8 +215,8 @@ final class ClipboardFeature: Feature {
 private struct ClipboardOpenView: View {
     @ObservedObject var clipboard: ClipboardFeature
     static let rowHeight: CGFloat = 21
-    /// As many one-line rows as fit the notch's fixed height (above the hint line), in two columns.
-    static let shown = 2 * Int((NotchModel.contentHeight - 22) / (rowHeight + 1))
+    /// One scrolling column, newest first; the rest are in the ⌃⌘V panel.
+    static let shown = 50
 
     var body: some View {
         let all = clipboard.store.clips
@@ -228,14 +228,16 @@ private struct ClipboardOpenView: View {
                 Text("Copy something and it’ll show up here").font(.system(size: 11)).foregroundStyle(.primary.opacity(0.55))
             }
         } else {
-            // Newest first, down the left column then the right; few clips split evenly.
-            let perColumn = min(Self.shown / 2, (clips.count + 1) / 2)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 14) {
-                    column(Array(clips.prefix(perColumn)))
-                    column(Array(clips.dropFirst(perColumn)))
+            VStack(alignment: .leading, spacing: 6) {
+                if NotchModel.rendering {
+                    // ImageRenderer can't draw a ScrollView: snapshots show the top of the list.
+                    rows(Array(clips.prefix(6)))
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .clipped()
+                } else {
+                    ScrollView(.vertical) { rows(clips) }
+                        .frame(maxHeight: .infinity)
                 }
-                Spacer(minLength: 6)
                 HStack {
                     Text("Click to copy, then ⌘V  ·  Hover for the whole clip  ·  Hold ⌘⇧ and tap V to cycle")
                     Spacer()
@@ -250,11 +252,10 @@ private struct ClipboardOpenView: View {
         }
     }
 
-    private func column(_ clips: [Clip]) -> some View {
-        VStack(spacing: 1) {
+    private func rows(_ clips: [Clip]) -> some View {
+        LazyVStack(spacing: 1) {
             ForEach(clips) { clip in ClipRow(clip: clip, clipboard: clipboard).frame(height: Self.rowHeight) }
         }
-        .frame(maxWidth: .infinity, alignment: .top)
     }
 }
 
