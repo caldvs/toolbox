@@ -2,31 +2,39 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>
-    <string>Toolbox</string>
-    <key>CFBundleDisplayName</key>
-    <string>Toolbox</string>
-    <key>CFBundleIdentifier</key>
-    <string>app.notchkit.mac</string>
-    <key>CFBundleExecutable</key>
-    <string>Toolbox</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
-    <key>CFBundleVersion</key>
-    <string>1</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
-    <key>NSMicrophoneUsageDescription</key>
-	<string>Murmur listens only while you hold the fn key, and transcribes on this Mac.</string>
+	<key>CFBundleDisplayName</key>
+	<string>Toolbox</string>
+	<key>CFBundleExecutable</key>
+	<string>Toolbox</string>
+	<key>CFBundleIdentifier</key>
+	<string>app.notchkit.mac</string>
+	<key>CFBundleName</key>
+	<string>Toolbox</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
 	<key>NSLocationUsageDescription</key>
 	<string>The Sun tab uses your location to work out sunrise, sunset and twilight on this Mac.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>The Sun tab uses your location to work out sunrise, sunset and twilight on this Mac.</string>
-	<key>LSUIElement</key>
-    <true/>
-    <key>NSPrincipalClass</key>
-    <string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Murmur listens only while you hold the fn key, and transcribes on this Mac.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/caldvs/toolbox/main/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>7QPzeYq2PhF4ILdfxJzJQYZ9F6JniCOTzIrAXWL8Mgc=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

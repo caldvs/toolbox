@@ -14,8 +14,13 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Toolbox "$APP/Contents/MacOS/Toolbox"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Sparkle (auto-updates) ships as a framework the app loads from Contents/Frameworks.
+mkdir -p "$APP/Contents/Frameworks"
+ditto .build/release/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 
 IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/{print $2; exit}')
+# Sign Sparkle's helpers and the framework with the same identity before the app itself.
+codesign --force --deep --sign "${IDENTITY:--}" "$APP/Contents/Frameworks/Sparkle.framework"
 codesign --force --sign "${IDENTITY:--}" "$APP"
 echo "Built $APP (signed with ${IDENTITY:-ad-hoc identity})"
 

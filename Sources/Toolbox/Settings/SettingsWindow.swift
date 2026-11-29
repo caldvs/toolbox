@@ -123,6 +123,7 @@ private struct PageHeader: View {
 private struct GeneralPage: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var login = LoginItem()
+    @ObservedObject private var updater = Updater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -152,6 +153,16 @@ private struct GeneralPage: View {
                     Toggle("Launch at login", isOn: $login.enabled)
                     if let error = login.error {
                         Text(error).font(.callout).foregroundStyle(.red)
+                    }
+                }
+                Section {
+                    Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
+                        .disabled(!updater.isAvailable)
+                    HStack {
+                        Text("Version \(updater.version)").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Check for Updates…") { updater.checkForUpdates() }
+                            .disabled(!updater.canCheck)
                     }
                 }
             }

@@ -8,6 +8,7 @@ A macOS 14+ menu bar app that turns the notch into a home for small features (Sc
 swift build                          # compile check
 ./scripts/build-app.sh --run         # → build/Toolbox.app, signed, relaunched
 ./scripts/build-app.sh --install     # also copies to /Applications (needed for Launch at login)
+scripts/release.sh 0.2.0 notes.md     # new version: bump, build, zip, Sparkle-sign, GitHub release, appcast.xml
 .build/debug/Toolbox --snapshot DIR # renders each notch look to PNGs offscreen
 .build/debug/Toolbox --selftest     # screenshot moving, tenure, copy kinds, folder watcher, Murmur cleanup + fn rules, sun times
 .build/debug/Toolbox --transcribe file.wav [v2|v3]  # Murmur speech recognition without the UI
@@ -40,6 +41,7 @@ Named Notchkit while in development. The bundle id stays `app.notchkit.mac` and 
 | `Features/TimerFeature.swift`, `ShelfFeature.swift` | Pomodoro; shelf of files and links (`ShelfItem`, saved as JSON under `shelfItems2`; drop or Paste; no closed-notch wing) |
 | `Features/Sun/` | Sunrise, sunset and twilight on an arc (`Solar`: low-precision sun position, crossings at −0.833° and −6°; `SkyNow`: next event, phase, the arc's points tagged with times). Drawn as one smooth cosine wave over the 24 h around solar noon, cut by a horizon line placed so the share above it is the real day length; pale above, deep blue below, the sun a soft dot (the user's reference was a weather-widget sun curve; they rejected real-altitude plots and a fixed arc with labels on it). Text: next event large, then the sky phase and how long ago sunset was. Place: Location Services (asked the first time the tab opens, last fix saved as `sunLastPlace`), else the time zone's city from `/usr/share/zoneinfo/zone.tab`. Closed-notch wing is opt-in (`sunShowWing`) |
 | `Features/Work/` | Clock in and out. `WorkLog`: sessions (`WorkSession`, `end` nil while clocked in) in `~/Library/Application Support/Toolbox/Work/sessions.json`, mirrored on every change to `Worksheet.csv` beside it (Date, Day, Clock in, Clock out, Hours, Day total); a session past midnight counts towards both days. Tab: today's h:mm, Clock in/out, Monday-first week bars against the daily target (`workDailyHours`, default 7.5). Wing while clocked in. Settings: edit or delete sessions, add a missed day, open the worksheet |
+| `Core/Updater.swift` | Sparkle auto-updates (`SPUStandardUpdaterController`; off outside a built .app). Feed `appcast.xml` on main (raw.githubusercontent.com), zips on GitHub releases, EdDSA key in the login keychain (public half `SUPublicEDKey` in Info.plist; losing the private key means installed copies can't take updates). `build-app.sh` embeds Sparkle.framework in Contents/Frameworks. Check for Updates… in the menu bar menu and Settings → General |
 | `Core/LinkExtractor.swift` | Finds the real URL behind a titled link (Teams/SharePoint copy "Document" as HTML/RTF). Used by the clipboard (keeps the URL as a `.link` clip with `linkTitle`, plus rich text that pastes the titled link) and the Shelf |
 | `Settings/SettingsWindow.swift` | Settings window: General, Features (reorder/toggle), a page per feature |
 
@@ -59,8 +61,8 @@ Screenshots: a screenshot is any image with the `kMDItemIsScreenCapture` xattr i
 
 ## Not done yet
 
-Floating pill on non-notch screens (it currently hangs from the top edge), hiding in full screen, "all displays", app icon, tests, a GitHub remote.
+Floating pill on non-notch screens (it currently hangs from the top edge), hiding in full screen, "all displays", app icon, tests.
 
 ## Git
 
-Local repo on `main`, no remote yet. Commit when a change is done; push only when the user asks.
+`main` on GitHub at caldvs/toolbox (public). Commit when a change is done; push only when the user asks. No Claude attribution anywhere: no `Co-Authored-By` trailer, no "Generated with Claude Code" line in commits, PRs or release notes (the history was rewritten to remove them).

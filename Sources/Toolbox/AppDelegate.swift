@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.open(selecting: tab)
         }
         setUpStatusItem()
+        _ = Updater.shared  // starts Sparkle's scheduled update checks
     }
 
     private func setUpStatusItem() {
@@ -60,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
+        if Updater.shared.isAvailable {
+            let updates = NSMenuItem(title: "Check for Updates…", action: #selector(Updater.checkForUpdates), keyEquivalent: "")
+            updates.target = Updater.shared
+            menu.addItem(updates)
+        }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Toolbox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
